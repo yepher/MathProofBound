@@ -1,0 +1,153 @@
+import SwiftUI
+
+struct HelpCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .help) {
+            Button("MathProofBound Help") {
+                openWindow(id: HelpView.windowID)
+            }
+            .keyboardShortcut("?", modifiers: .command)
+
+            Button("Walk Me Through It") {
+                openWindow(id: FirstSearchWalkthrough.windowID)
+            }
+        }
+    }
+}
+
+struct HelpView: View {
+    static let windowID = "math-proof-bound-help"
+    @Environment(\.openWindow) private var openWindow
+
+    private enum Topic: Hashable {
+        case overview
+        case example
+    }
+
+    var body: some View {
+        ScrollViewReader { reader in
+            VStack(alignment: .leading, spacing: 0) {
+                header(reader)
+                Divider()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 21) {
+                        overview.id(Topic.overview)
+                        firstExample.id(Topic.example)
+                    }
+                    .frame(maxWidth: 680)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 21)
+                }
+            }
+        }
+        .frame(minWidth: 560, minHeight: 460)
+        .background(Palette.canvas)
+        .foregroundStyle(Palette.ink)
+        .tint(Palette.accent)
+    }
+
+    private func header(_ reader: ScrollViewProxy) -> some View {
+        HStack(spacing: 11) {
+            Label("MathProofBound Help", systemImage: "book")
+                .font(.system(size: 17, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("Overview") { reader.scrollTo(Topic.overview, anchor: .top) }
+            Button("First example") { reader.scrollTo(Topic.example, anchor: .top) }
+                .buttonStyle(.borderedProminent)
+                .tint(Palette.action)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 13)
+        .background(Palette.panel)
+    }
+
+    private var overview: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            Text("What the app does")
+                .font(.system(size: 25, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            paragraph("Choose some allowed primes. MathProofBound finds sums a + b = c where every prime divisor of all three numbers comes from your list. It checks that a and b share no prime factor, and shows each sum once with a ≤ b.")
+
+            Divider()
+
+            topic("Why use it?", text: "Explore which sums are possible when you restrict the primes, compare two search limits, and see exactly what the search establishes. When the app has a stopping rule for your prime set, it can also determine when the list is complete at every size. You can export the results and their evidence for someone else to check.")
+
+            topic("Who it’s for", text: "Students learning prime factorization or number theory, teachers demonstrating why a finite search needs a stopping point, and math explorers who want reproducible results.")
+        }
+        .padding(18)
+        .modifier(Panel())
+    }
+
+    private var firstExample: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Text("First example: primes 2, 3, and 5")
+                .font(.system(size: 25, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            paragraph("Open Examples → Classic example. The allowed primes are 2, 3, and 5, and Maximum c is 128. This asks for every positive coprime sum supported by those primes with a total no greater than 128.")
+
+            Button {
+                openWindow(id: FirstSearchWalkthrough.windowID)
+            } label: {
+                Label("Walk me through it", systemImage: "play.circle")
+            }
+            .buttonStyle(.bordered)
+
+            step(1, "Check why a row qualifies",
+                 text: "Select 5 + 27 = 32. The three numbers factor as 5, 3³, and 2⁵, so every prime used is allowed. The two addends share no prime factor: their greatest common divisor is 1. The app would skip 1 + 12 = 13 because 13 introduces a prime outside the list.")
+
+            step(2, "See what the search checked",
+                 text: "The app builds all 38 numbers up to 128 using only the allowed primes, including 1, which has no prime factors. It checks pairs of those numbers and keeps the sums that also use only the allowed primes and pass the coprimality check. There are 17 matching triples.")
+
+            step(3, "Compare 127 with 128",
+                 text: "Select Compare cutoffs and use 127 as the other cutoff. Up to 127, the app finds 16 solutions and can vouch for that range. At 128, 3 + 125 = 128 appears as the seventeenth solution.")
+
+            step(4, "Read the stopping rule",
+                 text: "A published classification for these three primes establishes that every qualifying sum has c ≤ 128. The app reaches that cutoff and independently finds the same count and largest total, so Search coverage says All solutions verified. That status applies to this prime set. For other sets, the app shows the range it has checked unless it has a stopping rule for them.")
+
+            if let bound = StoppingBound.matching(primes: [2, 3, 5]),
+               case .published(let table) = bound.source,
+               let url = URL(string: table) {
+                Link("View the published classification for 2, 3, and 5", destination: url)
+                    .font(.system(size: 13, weight: .medium))
+            }
+        }
+        .padding(18)
+        .modifier(Panel())
+    }
+
+    private func topic(_ title: String, text: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            paragraph(text)
+        }
+    }
+
+    private func step(_ number: Int, _ title: String, text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(number.formatted())
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 24, height: 24)
+                .background(Palette.equation, in: Circle())
+                .accessibilityLabel("Step \(number)")
+            topic(title, text: text)
+        }
+        .padding(.vertical, 3)
+    }
+
+    private func paragraph(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 14))
+            .foregroundStyle(Palette.muted)
+            .lineSpacing(4)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+    }
+}

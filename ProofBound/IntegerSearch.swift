@@ -1,0 +1,140 @@
+import Foundation
+
+struct SearchParameters: Equatable, Sendable {
+    static let maximumCutoff = 1_000_000
+
+    let primes: [Int]
+    let cutoff: Int
+
+    init(primes: [Int], cutoff: Int) {
+        self.primes = primes
+        self.cutoff = cutoff
+    }
+
+    init(primeInput: String, cutoffInput: String) throws {
+        let parts = primeInput.split { $0.isWhitespace || $0 == "," }
+        guard !parts.isEmpty else { throw InputError.missingPrimes }
+        let values = try parts.map { part in
+            guard let value = Int(part), (2...Self.maximumCutoff).contains(value),
+                  Self.isPrime(value) else {
+                throw InputError.invalidPrime(String(part))
+            }
+            return value
+        }
+        guard let cutoff = Int(cutoffInput.trimmingCharacters(in: .whitespacesAndNewlines)),
+              (2...Self.maximumCutoff).contains(cutoff) else {
+            throw InputError.invalidCutoff
+        }
+
+        self.init(primes: Array(Set(values)).sorted(), cutoff: cutoff)
+    }
+
+    private static func isPrime(_ value: Int) -> Bool {
+        if value == 2 { return true }
+        if value.isMultiple(of: 2) { return false }
+        var divisor = 3
+        while divisor <= value / divisor {
+            if value.isMultiple(of: divisor) { return false }
+            divisor += 2
+        }
+        return true
+    }
+
+    enum InputError: LocalizedError {
+        case missingPrimes
+        case invalidPrime(String)
+        case invalidCutoff
+
+        var errorDescription: String? {
+            switch self {
+            case .missingPrimes:
+                "Enter at least one allowed prime."
+            case .invalidPrime(let value):
+                "“\(value)” must be a prime between 2 and 1,000,000."
+            case .invalidCutoff:
+                "Enter a cutoff between 2 and 1,000,000."
+            }
+        }
+    }
+}
+
+struct Triple: Hashable, Identifiable, Sendable {
+    var id: Self { self }
+    let a: Int
+    let b: Int
+    var c: Int { a + b }
+}
+
+struct SearchResult: Sendable {
+    let parameters: SearchParameters
+    let candidateCount: Int
+    let solutions: [Triple]
+}
+
+enum IntegerSearch {
+    static func run(_ parameters: SearchParameters) throws -> SearchResult {
+        var values: Set<Int> = [1]
+        var frontier = [1]
+        var position = 0
+
+        while position < frontier.count {
+            try Task.checkCancellation()
+            let value = frontier[position]
+            position += 1
+            for prime in parameters.primes {
+                if prime > parameters.cutoff / value { break }
+                let product = value * prime
+                if values.insert(product).inserted {
+                    frontier.append(product)
+                }
+            }
+        }
+
+        let candidates = frontier.sorted()
+        var solutions: [Triple] = []
+        for (index, a) in candidates.enumerated() {
+            try Task.checkCancellation()
+            if a > parameters.cutoff / 2 { break }
+            for b in candidates[index...] {
+                if b > parameters.cutoff - a { break }
+                if values.contains(a + b), gcd(a, b) == 1 {
+                    solutions.append(Triple(a: a, b: b))
+                }
+            }
+        }
+
+        solutions.sort { ($0.c, $0.a) < ($1.c, $1.a) }
+        return SearchResult(parameters: parameters, candidateCount: candidates.count, solutions: solutions)
+    }
+
+    static func factors(_ value: Int, in primes: [Int]) -> String {
+        guard value > 1 else { return "1" }
+        var rest = value
+        var factors: [String] = []
+        let superscripts = Array("⁰¹²³⁴⁵⁶⁷⁸⁹")
+        for prime in primes {
+            var exponent = 0
+            while rest.isMultiple(of: prime) {
+                exponent += 1
+                rest /= prime
+            }
+            if exponent > 0 {
+                let power = exponent == 1 ? "" : String(String(exponent).compactMap { digit in
+                    digit.wholeNumberValue.map { superscripts[$0] }
+                })
+                factors.append("\(prime)\(power)")
+            }
+            if rest == 1 { break }
+        }
+        return factors.joined(separator: " × ")
+    }
+
+    static func gcd(_ a: Int, _ b: Int) -> Int {
+        var x = a
+        var y = b
+        while y != 0 {
+            (x, y) = (y, x % y)
+        }
+        return x
+    }
+}
