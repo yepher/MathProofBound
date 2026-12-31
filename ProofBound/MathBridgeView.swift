@@ -354,7 +354,7 @@ struct MathBridgeView: View {
         let result = model.result
         switch model.stage {
         case .curve:
-            CurvePointPlot(result: result)
+            CurvePointPlot(prime: result.input.prime, points: result.points)
         case .frobenius:
             SpectrumPlot(roots: result.eigenvalues, radius: sqrt(Double(result.input.prime)))
         case .symmetricSquare:

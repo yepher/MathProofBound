@@ -15,6 +15,7 @@ struct ProofBoundApp: App {
                 }
         }
         .defaultSize(width: 1110, height: 740)
+        .handlesExternalEvents(matching: [])
         .commands {
             HelpCommands()
             ExploreCommands()
@@ -41,7 +42,18 @@ struct ProofBoundApp: App {
             ChallengesView()
         }
         .defaultSize(width: 940, height: 700)
+        // Challenge files open here, not in the main window.
+        .handlesExternalEvents(matching: [SharedChallenge.fileExtension])
         .windowResizability(.contentMinSize)
+
+        WindowGroup("Curve of a Solution", id: SolutionCurveView.windowID, for: Triple.self) { $triple in
+            SolutionCurveView(triple: triple)
+        } defaultValue: {
+            SolutionCurveView.example
+        }
+        .defaultSize(width: 960, height: 760)
+        .handlesExternalEvents(matching: [])
+        .commandsRemoved()
 
         Window("Math Bridge", id: MathBridgeView.windowID) {
             MathBridgeView()
@@ -65,6 +77,9 @@ private struct ExploreCommands: Commands {
         CommandMenu("Explore") {
             Button("Open Challenges") { openWindow(id: ChallengesView.windowID) }
             Divider()
+            Button("Open Curve of a Solution") {
+                openWindow(id: SolutionCurveView.windowID, value: SolutionCurveView.example)
+            }
             Button("Open Math Bridge") { openWindow(id: MathBridgeView.windowID) }
             Button("Open Curve and Wave Match") { openWindow(id: CurveWaveMatchView.windowID) }
         }

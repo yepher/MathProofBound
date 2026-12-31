@@ -59,7 +59,7 @@ struct SearchParameters: Equatable, Sendable {
     }
 }
 
-struct Triple: Hashable, Identifiable, Sendable {
+struct Triple: Codable, Hashable, Identifiable, Sendable {
     var id: Self { self }
     let a: Int
     let b: Int
@@ -155,6 +155,22 @@ enum IntegerSearch {
             if rest == 1 { break }
         }
         return factors.joined(separator: " × ")
+    }
+
+    /// The distinct primes dividing a positive value, in ascending order.
+    static func primeDivisors(_ value: Int) -> [Int] {
+        var rest = value
+        var primes: [Int] = []
+        var divisor = 2
+        while divisor <= rest / divisor {
+            if rest.isMultiple(of: divisor) {
+                primes.append(divisor)
+                while rest.isMultiple(of: divisor) { rest /= divisor }
+            }
+            divisor += divisor == 2 ? 1 : 2
+        }
+        if rest > 1 { primes.append(rest) }
+        return primes
     }
 
     static func gcd(_ a: Int, _ b: Int) -> Int {

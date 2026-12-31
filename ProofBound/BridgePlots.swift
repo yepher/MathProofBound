@@ -1,12 +1,14 @@
 import SwiftUI
 
 struct CurvePointPlot: View {
-    let result: MathBridgeResult
+    let prime: Int
+    let points: [BridgePoint]
+    var ringed: BridgePoint? = nil
 
     var body: some View {
         Canvas { context, size in
             let frame = CGRect(x: 26, y: 14, width: size.width - 40, height: size.height - 38)
-            let p = result.input.prime
+            let p = prime
             let last = CGFloat(p - 1)
             let step = max(1, (p - 1) / 7)
             var guides = Path()
@@ -27,16 +29,22 @@ struct CurvePointPlot: View {
             }
             context.stroke(guides, with: .color(Palette.line))
             let diameter: CGFloat = p <= 17 ? 8 : p <= 97 ? 5 : 2.5
-            for point in result.points {
+            for point in points {
                 let x = frame.minX + CGFloat(point.x) / last * frame.width
                 let y = frame.maxY - CGFloat(point.y) / last * frame.height
                 let dot = Path(ellipseIn: CGRect(x: x - diameter / 2, y: y - diameter / 2,
                                                  width: diameter, height: diameter))
                 context.fill(dot, with: .color(Palette.mark))
             }
+            if let ringed {
+                let x = frame.minX + CGFloat(ringed.x) / last * frame.width
+                let y = frame.maxY - CGFloat(ringed.y) / last * frame.height
+                context.stroke(Path(ellipseIn: CGRect(x: x - 8, y: y - 8, width: 16, height: 16)),
+                               with: .color(Palette.warning), lineWidth: 2)
+            }
         }
         .frame(height: 180)
-        .accessibilityLabel("Plot of \(result.points.count) affine points modulo \(result.input.prime)")
+        .accessibilityLabel("Plot of \(points.count) affine points modulo \(prime)")
     }
 }
 

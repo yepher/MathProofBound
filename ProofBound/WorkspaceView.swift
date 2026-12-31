@@ -91,6 +91,9 @@ struct WorkspaceView: View {
 
             Menu {
                 Button("Walk me through it") { openWindow(id: FirstSearchWalkthrough.windowID) }
+                Button("Curve of a Solution") {
+                    openWindow(id: SolutionCurveView.windowID, value: model.selection ?? SolutionCurveView.example)
+                }
                 Button("Math Bridge") { openWindow(id: MathBridgeView.windowID) }
                 Button("Curve and Wave Match") { openWindow(id: CurveWaveMatchView.windowID) }
             } label: {
@@ -192,13 +195,22 @@ struct WorkspaceView: View {
                 }
             }
 
-            if let issue = model.issue {
-                Label(issue, systemImage: "exclamationmark.circle")
-                    .foregroundStyle(Palette.warning)
-                    .accessibilityAddTraits(.updatesFrequently)
-            } else {
-                Text("Finds positive sums where only these primes divide a, b, and c, and a and b share no prime factor.")
-                    .foregroundStyle(Palette.muted)
+            HStack {
+                if let issue = model.issue {
+                    Label(issue, systemImage: "exclamationmark.circle")
+                        .foregroundStyle(Palette.warning)
+                        .accessibilityAddTraits(.updatesFrequently)
+                } else {
+                    Text("Finds positive sums where only these primes divide a, b, and c, and a and b share no prime factor.")
+                        .foregroundStyle(Palette.muted)
+                }
+                Spacer(minLength: 8)
+                Button("Check my sum") { presentation.checkingSum = true }
+                    .controlSize(.small)
+                    .help("See whether a sum belongs in this search, and why")
+                    .popover(isPresented: $presentation.checkingSum, arrowEdge: .bottom) {
+                        SumCheckView(model: model)
+                    }
             }
         }
         .font(.system(size: 12))
@@ -492,9 +504,15 @@ struct WorkspaceView: View {
     private func solutionDetails(_ solution: ScoredSolution, primes: [Int]) -> some View {
         let triple = solution.triple
         return VStack(alignment: .leading, spacing: 11) {
-            Text("Selected solution")
-                .font(.system(size: 15, weight: .semibold))
-                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Text("Selected solution")
+                    .font(.system(size: 15, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                Button("See its curve") { openWindow(id: SolutionCurveView.windowID, value: triple) }
+                    .controlSize(.small)
+                    .help("Turn this sum into an elliptic curve")
+            }
             Text("\(triple.a) + \(triple.b) = \(triple.c)")
                 .font(.system(size: 27, weight: .medium, design: .serif))
                 .textSelection(.enabled)
@@ -537,6 +555,7 @@ struct WorkspaceView: View {
 private final class WorkspacePresentation: ObservableObject {
     @Published var comparison: ComparisonLaunch?
     @Published var display = SolutionDisplay.table
+    @Published var checkingSum = false
     @Published var sortOrder = [KeyPathComparator(\ScoredSolution.c)]
 }
 

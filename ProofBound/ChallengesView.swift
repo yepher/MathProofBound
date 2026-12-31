@@ -4,13 +4,32 @@ import SwiftUI
 @MainActor
 final class ChallengeProgress: ObservableObject {
     @Published private(set) var best: [String: Int]
+    private var attempts: [String: Int]
 
     private static let key = "challenge-best-scores"
+    private static let attemptsKey = "challenge-attempts"
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         best = defaults.dictionary(forKey: Self.key) as? [String: Int] ?? [:]
+        attempts = defaults.dictionary(forKey: Self.attemptsKey) as? [String: Int] ?? [:]
+    }
+
+    /// Counts an attempt once the first answer is revealed, and returns its number.
+    func startAttempt(_ challenge: Challenge) -> Int {
+        let number = (attempts[challenge.id] ?? 0) + 1
+        attempts[challenge.id] = number
+        defaults.set(attempts, forKey: Self.attemptsKey)
+        return number
+    }
+
+    /// Used when a challenge is removed or its questions change.
+    func forget(_ challenge: Challenge) {
+        best[challenge.id] = nil
+        attempts[challenge.id] = nil
+        defaults.set(best, forKey: Self.key)
+        defaults.set(attempts, forKey: Self.attemptsKey)
     }
 
     func record(_ score: Int, for challenge: Challenge) {
@@ -31,6 +50,9 @@ final class ChallengeModel: ObservableObject {
     @Published private(set) var running = false
     @Published private(set) var issue: String?
     @Published var choice: Int?
+    /// The student’s own words, for the answers they hand in.
+    @Published var ownWords = ""
+    private(set) var attempt = 0
 
     let progress: ChallengeProgress
     private var work: Task<Void, Never>?
@@ -66,6 +88,8 @@ final class ChallengeModel: ObservableObject {
         running = false
         issue = nil
         choice = nil
+        ownWords = ""
+        attempt = 0
     }
 
     func restart() { open(challenge) }
@@ -84,6 +108,7 @@ final class ChallengeModel: ObservableObject {
             switch result {
             case .success(let outcome):
                 self.outcome = outcome
+                attempt = progress.startAttempt(challenge)
                 accept(choice)
             case .failure(let error):
                 issue = error.localizedDescription
@@ -96,29 +121,131 @@ final class ChallengeModel: ObservableObject {
         choice = nil
         if isFinished { progress.record(score, for: challenge) }
     }
+
+    /// Nil until the challenge is finished.
+    func answerReport(name: String) -> String? {
+        guard isFinished else { return nil }
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = ownWords.trimmingCharacters(in: .whitespacesAndNewlines)
+        var lines = [
+            "MathProofBound — Challenge answers",
+            "",
+            "Challenge: \(challenge.title)" + (challenge.author.map { " (by \($0))" } ?? ""),
+            "Name: \(name.isEmpty ? "not given" : name)",
+            "Score: \(score) of \(challenge.questions.count)",
+            "Attempt: \(attempt) on this Mac",
+        ]
+        if case .search(let primes, let cutoff) = challenge.task {
+            lines.append("Search: primes \(primes.map(String.init).joined(separator: ", ")), totals up to \(cutoff.formatted())")
+        }
+        for (index, question) in challenge.questions.enumerated() {
+            lines += ["", "\(index + 1). \(question.prompt)", "   Answer: \(question.options[answers[index]])"]
+            if isCorrect(question: index) {
+                lines.append("   Correct")
+            } else if let correct = correctOption(question: index) {
+                lines.append("   Not correct. The answer is: \(question.options[correct])")
+            }
+        }
+        lines += ["", "In my own words:", words.isEmpty ? "(left blank)" : words]
+        return lines.joined(separator: "\n") + "\n"
+    }
+}
+
+/// Opens challenge files and saves new or edited challenges.
+@MainActor
+final class ChallengeDesk: ObservableObject {
+    @Published private(set) var opening = false
+    @Published var issue: String?
+    /// An opened file that would replace a different version already on this Mac.
+    @Published var replacement: PreparedChallenge?
+    @Published var draft: ChallengeDraft?
+
+    let model: ChallengeModel
+    let library: ChallengeLibrary
+    private var work: Task<Void, Never>?
+
+    init(model: ChallengeModel, library: ChallengeLibrary) {
+        self.model = model
+        self.library = library
+    }
+
+    func open(_ url: URL) {
+        work?.cancel()
+        opening = true
+        work = Task {
+            do {
+                let prepared = try await PreparedChallenge.prepare(SharedChallenge(contentsOf: url)).challenge
+                guard !Task.isCancelled else { return }
+                opening = false
+                if let existing = library.items.first(where: { $0.id == prepared.id }), existing != prepared {
+                    replacement = prepared
+                } else {
+                    save(prepared)
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                opening = false
+                issue = error.localizedDescription
+            }
+        }
+    }
+
+    func save(_ item: PreparedChallenge) {
+        let unchanged = library.items.contains(item)
+        library.save(item)
+        if !unchanged { model.progress.forget(item.challenge) }
+        // Opening the same file again keeps answers already in progress.
+        if !unchanged || model.challenge.id != item.challenge.id { model.open(item.challenge) }
+    }
+
+    func remove(_ item: PreparedChallenge) {
+        library.remove(item)
+        model.progress.forget(item.challenge)
+        if model.challenge.id == item.challenge.id { model.open(Challenge.all[0]) }
+    }
 }
 
 struct ChallengesView: View {
     static let windowID = "math-proof-bound-challenges"
 
-    @StateObject private var model = ChallengeModel()
+    @StateObject private var desk = ChallengeDesk(model: ChallengeModel(), library: ChallengeLibrary())
 
     var body: some View {
-        ChallengesContent(model: model, progress: model.progress)
+        ChallengesContent(desk: desk)
+            .onOpenURL { desk.open($0) }
     }
 }
 
 struct ChallengesContent: View {
+    @ObservedObject var desk: ChallengeDesk
     @ObservedObject var model: ChallengeModel
     @ObservedObject var progress: ChallengeProgress
+    @ObservedObject var library: ChallengeLibrary
     @Environment(\.openWindow) private var openWindow
+    @StateObject private var export = ReportExportState()
+    @AppStorage("student-name") private var studentName = ""
+    @State private var importing = false
+    @State private var handingIn = false
+    @State private var removing: PreparedChallenge?
+
+    init(desk: ChallengeDesk) {
+        self.desk = desk
+        model = desk.model
+        progress = desk.model.progress
+        library = desk.library
+    }
 
     private static let endID = "end"
 
     var body: some View {
         HStack(spacing: 0) {
-            list
-                .frame(width: 262)
+            VStack(spacing: 0) {
+                list
+                Divider()
+                listActions
+            }
+            .frame(width: 262)
+            .background(Palette.panel)
             Divider()
             detail
         }
@@ -126,9 +253,44 @@ struct ChallengesContent: View {
         .background(Palette.canvas)
         .foregroundStyle(Palette.ink)
         .tint(Palette.accent)
+        .modifier(ReportExporter(state: export, filename: "Challenge answers"))
+        .sheet(item: $desk.draft) { draft in
+            ChallengeEditor(draft: draft) { item in
+                desk.save(item)
+                desk.draft = nil
+            } close: {
+                desk.draft = nil
+            }
+        }
+        .onChange(of: model.answers.isEmpty) { _, empty in if empty { handingIn = false } }
     }
 
     // MARK: List
+
+    private var listActions: some View {
+        HStack(spacing: 8) {
+            Button("New") { desk.draft = ChallengeDraft() }
+                .help("Write a challenge to share")
+            Button("Open file…") { importing = true }
+                .disabled(desk.opening)
+            if desk.opening { ProgressView().controlSize(.small) }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.challenge]) { outcome in
+            switch outcome {
+            case .success(let url): desk.open(url)
+            case .failure(let error): desk.issue = error.localizedDescription
+            }
+        }
+        .alert("Couldn’t open the challenge", isPresented: Binding(
+            get: { desk.issue != nil }, set: { if !$0 { desk.issue = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(desk.issue ?? "")
+        }
+    }
 
     private var list: some View {
         ScrollView {
@@ -147,13 +309,29 @@ struct ChallengesContent: View {
                         .padding(.top, 15)
                         .padding(.bottom, 2)
                         .accessibilityAddTraits(.isHeader)
-                    ForEach(Challenge.all.filter { $0.level == level }) { row($0) }
+                    ForEach(challenges(at: level)) { row($0) }
+                    if level == .added, library.items.isEmpty {
+                        Text("Write one for your class, or open a file someone sent you.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Palette.panel)
+        .confirmationDialog("Replace “\(library.items.first { $0.id == desk.replacement?.id }?.definition.title ?? "")”?", isPresented: Binding(
+            get: { desk.replacement != nil }, set: { if !$0 { desk.replacement = nil } }
+        ), presenting: desk.replacement) { item in
+            Button("Replace") { desk.save(item) }
+        } message: { _ in
+            Text("This file has a different version of a challenge you already have. Replacing it clears your score.")
+        }
+    }
+
+    private func challenges(at level: Challenge.Level) -> [Challenge] {
+        level == .added ? library.items.map(\.challenge) : Challenge.all.filter { $0.level == level }
     }
 
     private func row(_ challenge: Challenge) -> some View {
@@ -192,9 +370,19 @@ struct ChallengesContent: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text(model.challenge.title)
-                            .font(.system(size: 27, weight: .semibold))
-                            .accessibilityAddTraits(.isHeader)
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(model.challenge.title)
+                                .font(.system(size: 27, weight: .semibold))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 0)
+                            if let item = library.item(for: model.challenge) { manage(item) }
+                        }
+                        if let author = model.challenge.author {
+                            Text("By \(author)")
+                                .font(.system(size: 13))
+                                .foregroundStyle(Palette.muted)
+                        }
                         paragraph(model.challenge.introduction)
                     }
 
@@ -203,7 +391,10 @@ struct ChallengesContent: View {
                         if index == 0, let outcome = model.outcome { outcomePanel(outcome) }
                     }
 
-                    if model.isFinished { finish }
+                    if model.isFinished {
+                        finish
+                        if handingIn { handIn }
+                    }
                     Color.clear.frame(height: 1).id(Self.endID)
                 }
                 .padding(22)
@@ -214,6 +405,40 @@ struct ChallengesContent: View {
             .onChange(of: model.answers.count) { _, count in
                 if count > 0 { withAnimation { reader.scrollTo(Self.endID, anchor: .bottom) } }
             }
+            .onChange(of: handingIn) { _, shown in
+                if shown { withAnimation { reader.scrollTo(Self.endID, anchor: .bottom) } }
+            }
+        }
+    }
+
+    private func manage(_ item: PreparedChallenge) -> some View {
+        HStack(spacing: 8) {
+            Button("Share…") {
+                do {
+                    export.present(EvidenceDocument(text: try item.definition.fileText()), as: .challenge,
+                                   named: item.definition.filename)
+                } catch {
+                    export.error = error.localizedDescription
+                }
+            }
+            .help("Save a file to send to students")
+            Menu {
+                Button("Edit") { desk.draft = ChallengeDraft(item.definition) }
+                Button("Remove…", role: .destructive) { removing = item }
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .menuStyle(.borderedButton)
+            .menuIndicator(.hidden)
+            .accessibilityLabel("More actions")
+        }
+        .fixedSize()
+        .confirmationDialog("Remove “\(item.definition.title)”?", isPresented: Binding(
+            get: { removing != nil }, set: { if !$0 { removing = nil } }
+        ), presenting: removing) { item in
+            Button("Remove", role: .destructive) { desk.remove(item) }
+        } message: { _ in
+            Text("It will be gone from this Mac, along with your score. Files you saved are not affected.")
         }
     }
 
@@ -302,7 +527,7 @@ struct ChallengesContent: View {
             Text(correct ? "Correct" : "Not this time")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(correct ? Palette.success : Palette.warning)
-            paragraph(question.explanation)
+            paragraph(model.outcome.map(question.explanation(for:)) ?? "")
         }
         .accessibilityElement(children: .combine)
     }
@@ -360,13 +585,40 @@ struct ChallengesContent: View {
                 if let next = model.next {
                     Button("Next: \(next.title)") { model.open(next) }
                         .buttonStyle(PrimaryButtonStyle())
-                        .keyboardShortcut(.defaultAction)
+                        .keyboardShortcut(handingIn ? nil : .defaultAction)
+                }
+                // Comes before “Try again”, which would otherwise sit where “Check answer” just was.
+                if !handingIn {
+                    Button("Hand in answers") { handingIn = true }
                 }
                 Button("Try again") { model.restart() }
                 if case .match = model.challenge.task {
                     Button("Open Curve and Wave Match") { openWindow(id: CurveWaveMatchView.windowID) }
                 }
             }
+        }
+        .padding(16)
+        .modifier(Panel())
+    }
+
+    private var handIn: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Hand in your answers")
+                .font(.system(size: 17, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            TextField("Your name", text: $studentName, prompt: Text("Your name"))
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 280)
+            TextField("In your own words", text: $model.ownWords,
+                      prompt: Text("In your own words: can you stop searching, and why?"), axis: .vertical)
+                .lineLimit(3...8)
+                .textFieldStyle(.roundedBorder)
+            Button("Save answers…") {
+                if let report = model.answerReport(name: studentName) {
+                    export.present(EvidenceDocument(text: report), named: "Answers - \(model.challenge.filename)")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
         }
         .padding(16)
         .modifier(Panel())

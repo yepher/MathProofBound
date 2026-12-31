@@ -122,7 +122,12 @@ struct HelpView: View {
 
             Divider()
 
+            topic("Check your own sum", text: "Click Check my sum under the search boxes and type two numbers. The app says whether their sum belongs in the search. If not, it names every rule the sum breaks. For example, 6 + 10 = 16 fails because 6 and 10 can both be divided by 2.")
+
             topic("Test yourself", text: "Open Challenges from the main window. In each one you make a prediction, run the search, then decide whether you can stop looking. There are ten, and your best scores are kept on this Mac.")
+            topic("Share a challenge", text: "In Challenges, click New to write your own. Choose the primes and the largest total, and the app works out how many sums there are and whether the search can stop. Click Share to save a file for your students, who open it with a double-click. When they finish, Hand in answers saves their answers as a text file they can send back.")
+
+            topic("Turn a solution into a curve", text: "Select a solution and click See its curve. The curve breaks at exactly the odd primes that divide a, b, or c. The window shows each break, counts the points at other primes, and explains the link to Fermat’s Last Theorem. For a sum that matches a wave, try 1 + 15 = 16 with primes 2, 3, and 5.")
 
             topic("See a curve match a wave", text: "Open Explore → Open Curve and Wave Match. The app counts points on a curve at each prime, then separately multiplies out the formula of a wave, known as a modular form. For the right pair, the two lists agree at every prime checked. Choose a different wave to see the match fall apart.")
 

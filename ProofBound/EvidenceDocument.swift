@@ -7,7 +7,7 @@ extension UTType {
 
 struct EvidenceDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.plainText] }
-    static var writableContentTypes: [UTType] { [.plainText, .leanSource] }
+    static var writableContentTypes: [UTType] { [.plainText, .leanSource, .challenge] }
     let text: String
 
     init(result: SearchResult) {

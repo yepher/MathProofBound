@@ -38,7 +38,8 @@ struct ChallengeQuestion: Sendable {
 
     let prompt: String
     let kind: Kind
-    let explanation: String
+    /// Nil when it is worded from the computed outcome.
+    let explanation: String?
 
     var options: [String] {
         switch kind {
@@ -51,6 +52,13 @@ struct ChallengeQuestion: Sendable {
         case .reason(let options, _):
             options
         }
+    }
+
+    func explanation(for outcome: ChallengeOutcome) -> String {
+        if let explanation { return explanation }
+        guard case .search(let result) = outcome else { return "" }
+        if case .verdict = kind { return result.stoppingReason }
+        return "The app checked every pair of allowed numbers with a total up to \(result.parameters.cutoff.formatted())."
     }
 
     /// Nil if the options do not include the computed answer, or the outcome is the wrong kind.
@@ -77,6 +85,8 @@ struct Challenge: Identifiable, Sendable {
         case start = "Start here"
         case stopping = "Can you stop?"
         case further = "Go further"
+        /// Written or opened on this Mac.
+        case added = "Added by you"
     }
 
     enum Task: Sendable {
@@ -95,6 +105,7 @@ struct Challenge: Identifiable, Sendable {
     let introduction: String
     /// The first question is a prediction, asked before the app computes anything.
     let questions: [ChallengeQuestion]
+    var author: String? = nil
 
     func run() throws -> ChallengeOutcome {
         switch task {
@@ -104,6 +115,32 @@ struct Challenge: Identifiable, Sendable {
             guard let curve = CurveWavePair.all.first(where: { $0.level == curveLevel }),
                   let wave = CurveWavePair.all.first(where: { $0.level == waveLevel }) else { throw MissingPair() }
             return .match(CurveWaveComparison(curve: curve, wave: wave))
+        }
+    }
+}
+
+extension SearchResult {
+    /// Why the search can or can’t stop here, worded for students.
+    var stoppingReason: String {
+        switch coverage {
+        case .complete where !parameters.primes.contains(2):
+            "Every allowed number is odd, and two odd numbers add up to an even one. No sum is possible at any size."
+        case .complete(let bound):
+            if case .published = bound.source {
+                "\(StoppingBound.authors) proved that no sum for these primes goes past \(bound.cutoff.formatted())."
+            } else {
+                "With so few allowed primes, a short argument rules out every total above \(bound.cutoff.formatted())."
+            }
+        case .conditional:
+            "The app has no proven stopping point for these primes. It has a rule that would make this the full list, but nobody has proved that rule."
+        case .belowStoppingCutoff(let bound) where bound.isConjectural:
+            "The app has no proven stopping point for these primes. Even its unproven rule needs a search up to \(bound.cutoff.formatted())."
+        case .belowStoppingCutoff(let bound):
+            "The proven stopping point for these primes is \(bound.cutoff.formatted()), so this search ends too early."
+        case .bounded:
+            "The app has no stopping point for these primes, so it can only vouch for the range it searched."
+        case .boundMismatch:
+            "This result disagrees with the app’s stopping rule, so the app makes no claim beyond the range it searched."
         }
     }
 }

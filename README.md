@@ -8,6 +8,8 @@ The first time the app opens, a welcome screen offers the walkthrough, the chall
 
 Choose **Explore → Walk me through it** in the main window, or use the Help menu, to run the first example at 127, raise the cutoff to 128, and see exactly why the proof status changes.
 
+Click **Check my sum** under the search boxes to type a sum of your own. The app says whether it belongs in the search and names every rule it breaks. For example, `6 + 10 = 16` fails because 6 and 10 can both be divided by 2.
+
 Run the tests with Product → Test in Xcode, or from Terminal:
 
 ```sh
@@ -21,6 +23,16 @@ The Xcode project is generated from `project.yml`. After adding or removing file
 Choose **Challenges** in the main window for ten short puzzles. Each one asks for a prediction, runs the search or the curve comparison, then asks whether you can stop there and why. Best scores are saved on this Mac, and any challenge can be replayed.
 
 Counts, stopping verdicts, and best sums are computed by the same code as the rest of the app. To add a challenge, edit `Challenge.all` in `ProofBound/Challenge.swift` and add its expected answers to `ChallengeTests`.
+
+### Share a challenge
+
+1. In Challenges, click **New**. Choose the primes and the largest total, write an introduction, and add a question of your own if you like.
+2. Click **Share…** to save a `.mathchallenge` file, then send it to students. They double-click it or use **Open file…**.
+3. After finishing, students click **Hand in answers**, add their name and reasoning, and save a text file to send back.
+
+The file holds only what the author wrote. The app computes the sum count and the stopping verdict on each student’s Mac, so those answers can’t be wrong in the file. It can’t check the author’s own question.
+
+Neither file is protected. A student could open a challenge in a text editor and read the answer to the author’s question, or edit their answers before sending them. Treat the results as classwork, not a secure test.
 
 ## How verification works
 
@@ -98,6 +110,12 @@ Use **Save comparison** in the comparison window or **Saved → Save completed s
 Open **Math Bridge** from the Explore menu. Enter integer coefficients for the short Weierstrass equation, and choose a prime from 5 to 997 with nonsingular reduction of the model. The workspace follows the same data through an exact point count, the Frobenius polynomial, its symmetric square, and a local Euler factor in arithmetic normalization.
 
 Select a stage or use **Play bridge** to see the route in order. Export a PNG diagram or an evidence report with the computations and Lean source links. The global automorphic statements are linked as sources with application conditions. The workspace computes a single local example.
+
+### Curve of a solution
+
+Select a solution and click **See its curve**. The app builds the Frey curve `y² = x(x − a)(x + b)`. Its roots `0`, `a`, and `−b` are apart by `a`, `b`, and `c`, so an odd prime makes two of them collide exactly when it divides one of the three numbers.
+
+The window counts points at small odd primes and at every prime up to 997 that breaks the curve. It also compares the curve with the app’s six waves at primes up to 997. A few small sums match one, such as `1 + 1 = 2` (level 32) and `1 + 15 = 16` (level 15). Others, such as `9 + 16 = 25`, match only after **Swap a and b**, which gives a different curve. The prime 2 needs special handling and is left out.
 
 ### Curve and wave match
 
