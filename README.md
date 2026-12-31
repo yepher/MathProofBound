@@ -115,7 +115,9 @@ Select a stage or use **Play bridge** to see the route in order. Export a PNG di
 
 Select a solution and click **See its curve**. The app builds the Frey curve `y² = x(x − a)(x + b)`. Its roots `0`, `a`, and `−b` are apart by `a`, `b`, and `c`, so an odd prime makes two of them collide exactly when it divides one of the three numbers.
 
-The window counts points at small odd primes and at every prime up to 997 that breaks the curve. It also compares the curve with the app’s six waves at primes up to 997. A few small sums match one, such as `1 + 1 = 2` (level 32) and `1 + 15 = 16` (level 15). Others, such as `9 + 16 = 25`, match only after **Swap a and b**, which gives a different curve. The prime 2 needs special handling and is left out.
+The window counts points at small odd primes and at every prime up to 997 that breaks the curve. It also compares the curve with the app’s six waves at primes up to 997. A few small sums match one, such as `1 + 1 = 2` (level 32) and `1 + 15 = 16` (level 15). Others, such as `9 + 16 = 25`, match only after **Swap a and b**, which gives a different curve.
+
+**Its own wave** builds a wave for the curve from its point counts. At a smooth prime `p`, the coefficient is `p + 1 − N`. Broken primes and the prime 2 have their own rules, and the rest follow from the primes. Because the wave comes from the curve, agreeing with the counts would show nothing. Instead, the app checks a symmetry the counts don’t build in, `f(−1/(Nz)) = ±N z² f(z)`, where `N` is the level. **Change one number** adds 1 to a single coefficient and shows the symmetry break. Passing is strong numerical evidence, not a proof. Curves that would need more than 60,000 coefficients are not built.
 
 ### Curve and wave match
 

@@ -22,7 +22,10 @@ struct SolutionCurveContent: View {
     @State private var prime: Int
     @State private var match: SolutionCurve.WaveMatch?
     @State private var swappedMatch: SolutionCurve.WaveMatch?
+    @State private var ownWave: SolutionWave?
     @State private var comparing = true
+    @State private var buildingWave = true
+    @State private var changesOneNumber = false
     @StateObject private var export = ReportExportState()
     @Environment(\.openWindow) private var openWindow
 
@@ -40,12 +43,13 @@ struct SolutionCurveContent: View {
                         primes
                         wave
                     }
-                    VStack(spacing: 16) {
-                        detail
-                        size
-                    }
+                    detail
                 }
-                fermat
+                waveOfItsOwn
+                HStack(alignment: .top, spacing: 16) {
+                    size
+                    fermat
+                }
             }
             .padding(22)
             .frame(maxWidth: 1100)
@@ -64,6 +68,13 @@ struct SolutionCurveContent: View {
             (match, swappedMatch) = found
             comparing = false
         }
+        .task(id: curve) {
+            buildingWave = true
+            let built = await SolutionWave.build(for: curve)
+            guard !Task.isCancelled else { return }
+            ownWave = built
+            buildingWave = false
+        }
     }
 
     private var header: some View {
@@ -78,10 +89,11 @@ struct SolutionCurveContent: View {
                         .help("Adding in the other order gives a sister curve")
                 }
                 Button {
-                    export.present(EvidenceDocument(text: curve.evidenceReport))
+                    export.present(EvidenceDocument(text: curve.evidenceReport(wave: ownWave)))
                 } label: {
                     Label("Export report", systemImage: "square.and.arrow.up")
                 }
+                .disabled(buildingWave)
             }
             Text(curve.equation)
                 .font(.system(size: 25, weight: .medium, design: .serif))
@@ -162,7 +174,7 @@ struct SolutionCurveContent: View {
 
     private var wave: some View {
         VStack(alignment: .leading, spacing: 9) {
-            heading("Does it match a wave?")
+            heading("Is it one of the built-in waves?")
             if comparing {
                 ProgressView().controlSize(.small)
             } else if let match {
@@ -175,13 +187,68 @@ struct SolutionCurveContent: View {
                 if let swappedMatch {
                     paragraph("Not in this order. Swap a and b, and it matches the app’s level \(swappedMatch.level) wave.")
                 } else {
-                    paragraph("Not one of the six in this app.")
+                    paragraph("Not one of the six whose formulas are stored in this app. Its own wave is below.")
                 }
                 paragraph(SolutionCurve.waveScope)
             }
         }
         .padding(15)
         .modifier(Panel())
+    }
+
+    private var waveOfItsOwn: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            heading("Its own wave")
+            if buildingWave {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    paragraph("Counting points to build the wave…")
+                }
+            } else if let ownWave {
+                HStack(alignment: .top, spacing: 26) {
+                    shape(of: ownWave)
+                    symmetry(of: ownWave)
+                }
+            } else {
+                paragraph("This curve’s wave has too high a level to build here. The level grows with the primes that divide a, b, and c.")
+            }
+        }
+        .padding(15)
+        .modifier(Panel())
+    }
+
+    private func shape(of wave: SolutionWave) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Level \(wave.level)").font(.system(size: 13, weight: .semibold))
+            WaveShapePlot(shape: wave.shape)
+            Text(wave.seriesText)
+                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+            paragraph("The app built this from the curve’s point counts. At a smooth prime p, the number in front of qᵖ is p + 1 minus the count. The picture shows two repeats of the wave.")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func symmetry(of wave: SolutionWave) -> some View {
+        let test = changesOneNumber ? wave.changedTest : wave.test
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Label(test.passes ? "Passes the mirror test" : "Fails the mirror test",
+                      systemImage: test.passes ? "checkmark.circle.fill" : "xmark.circle")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(test.passes ? Palette.success : Palette.warning)
+                Spacer(minLength: 8)
+                Toggle("Change one number", isOn: $changesOneNumber)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .font(.system(size: 12))
+            }
+            WaveMirrorPlot(mirror: test.mirror, matches: test.passes)
+            paragraph(changesOneNumber ? wave.changedText : wave.testText)
+            paragraph("Point counts alone don’t promise this symmetry. The line is the wave, and the rings are its mirror image\(wave.sign == 1 ? "" : ", turned upside down"). In a true wave, every ring sits on the line. \(SolutionWave.scope)")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var size: some View {

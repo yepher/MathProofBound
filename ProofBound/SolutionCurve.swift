@@ -110,7 +110,7 @@ struct SolutionCurve: Equatable, Sendable {
     }
 
     /// p + 1 − N, without listing the points.
-    private func trace(at p: Int) -> Int {
+    func trace(at p: Int) -> Int {
         var roots = Array(repeating: 0, count: p)
         for y in 0..<p { roots[y * y % p] += 1 }
         return p - (0..<p).reduce(0) { $0 + roots[rightSide($1, p)] }
@@ -151,10 +151,10 @@ struct SolutionCurve: Equatable, Sendable {
         return "\(reduction.prime) divides \(part.rawValue) = \(value(of: part).formatted()), which is the gap between the roots \(roots). Modulo \(reduction.prime) they land on the same spot, and the curve gets a double point there."
     }
 
-    static let twoNote = "The prime 2 needs special handling, so the app leaves it out."
+    static let twoNote = "The prime 2 follows its own rule. It isn’t drawn here, but the curve’s own wave includes it."
     static let waveScope = "The modularity theorem says that every curve of this kind has a matching wave. The app does not prove it."
 
-    var evidenceReport: String {
+    func evidenceReport(wave: SolutionWave?) -> String {
         ([
             "MathProofBound — Curve of a solution",
             "",
@@ -167,10 +167,19 @@ struct SolutionCurve: Equatable, Sendable {
             Self.twoNote,
             "",
         ] + (waveMatch().map { [
-            "Wave: agrees with the app’s level \($0.level) wave at all \($0.primeCount) primes compared, up to \(Self.primeLimit).",
-        ] } ?? ["Wave: none of the app’s six waves agrees with this curve."]) + [
+            "Built-in waves: agrees with the app’s level \($0.level) wave at all \($0.primeCount) primes compared, up to \(Self.primeLimit).",
+        ] } ?? ["Built-in waves: none of the six agrees with this curve."]) + [
             Self.waveScope,
             "",
+        ] + (wave.map { [
+            "The curve’s own wave: level \($0.level), built from this curve’s point counts.",
+            "First terms: \($0.seriesText)",
+            "Symmetry test: f(-1/(Nz)) = \($0.sign == 1 ? "-" : "")N z^2 f(z), with N = \($0.level). The sign is the one that fits better.",
+            $0.testText,
+            "Control: \($0.changedText)",
+            SolutionWave.scope,
+            "",
+        ] } ?? ["The curve’s own wave: not built, because its level is too large for the app.", ""]) + [
             "N counts the points modulo p on this equation, including the point at infinity.",
             "prime,N,p + 1 - N,status",
         ] + shownPrimes.map { prime in

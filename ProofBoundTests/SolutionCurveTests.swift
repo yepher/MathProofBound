@@ -55,9 +55,9 @@ final class SolutionCurveTests: XCTestCase {
     }
 
     func testReportStatesItsScope() throws {
-        let matched = try curve(1, 15).evidenceReport
+        let matched = try curve(1, 15).evidenceReport(wave: nil)
         XCTAssertTrue(matched.contains("level 15 wave at all 165 primes"))
         XCTAssertTrue(matched.contains("The app does not prove it."))
-        XCTAssertTrue(try curve(5, 27).evidenceReport.contains("\n3,3,1,breaks (divides b)\n"))
+        XCTAssertTrue(try curve(5, 27).evidenceReport(wave: nil).contains("\n3,3,1,breaks (divides b)\n"))
     }
 }
