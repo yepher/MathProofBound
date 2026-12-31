@@ -11,7 +11,7 @@ struct ComparisonLaunch: Identifiable, Sendable {
         reference = result.parameters
         referenceResult = result
         let current = result.parameters.cutoff
-        if let bound = result.coverage.stoppingBound, bound.cutoff != current {
+        if let bound = result.coverage.stoppingBound, bound.cutoff != current, bound.isWithinSearchLimit {
             initialCutoff = bound.cutoff
         } else {
             initialCutoff = current > 2 ? current - 1 : current + 1

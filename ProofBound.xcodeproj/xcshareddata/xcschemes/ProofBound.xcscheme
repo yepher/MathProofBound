@@ -20,6 +20,20 @@
                ReferencedContainer = "container:ProofBound.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "0EA924DA52466C83DED2F2EE"
+               BuildableName = "ProofBoundTests.xctest"
+               BlueprintName = "ProofBoundTests"
+               ReferencedContainer = "container:ProofBound.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -37,6 +51,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "0EA924DA52466C83DED2F2EE"
+               BuildableName = "ProofBoundTests.xctest"
+               BlueprintName = "ProofBoundTests"
+               ReferencedContainer = "container:ProofBound.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

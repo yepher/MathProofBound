@@ -47,7 +47,7 @@ struct FirstSearchWalkthrough: View {
             .foregroundStyle(current ? Palette.accent : Palette.muted)
             .padding(.horizontal, 9)
             .padding(.vertical, 6)
-            .background(current ? Palette.equation : Palette.panel, in: Capsule())
+            .background(current ? Palette.selection : Palette.panel, in: Capsule())
             .accessibilityAddTraits(current ? .isSelected : [])
     }
 
@@ -98,7 +98,7 @@ struct FirstSearchWalkthrough: View {
     private func equation(_ value: String) -> some View {
         Text(value)
             .font(.system(size: 30, weight: .medium, design: .serif))
-            .foregroundStyle(Palette.accent)
+            .foregroundStyle(Palette.onEquation)
             .padding(.horizontal, 13)
             .padding(.vertical, 5)
             .background(Palette.equation, in: RoundedRectangle(cornerRadius: 8))
@@ -106,8 +106,7 @@ struct FirstSearchWalkthrough: View {
 
     private func primary(_ title: String, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
-            .buttonStyle(.borderedProminent)
-            .tint(Palette.action)
+            .buttonStyle(PrimaryButtonStyle())
             .keyboardShortcut(.defaultAction)
     }
 }

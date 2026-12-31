@@ -1,17 +1,25 @@
 import SwiftUI
 
+/// Red pen on white paper. Red marks actions, selections, and data.
+/// Warnings are amber and conditional results slate, so red never signals an error.
 enum Palette {
-    static let accent = adaptive(0x3055C4, 0xACBDFF)
-    static let action = adaptive(0x3055C4, 0x4662DE)
-    static let canvas = adaptive(0xF3F5FA, 0x151922)
-    static let panel = adaptive(0xFFFFFF, 0x1F2531)
-    static let line = adaptive(0xDFE5F1, 0x394255)
-    static let equation = adaptive(0xEEF1FF, 0x293657)
-    static let ink = adaptive(0x172039, 0xF1F4FC)
-    static let muted = adaptive(0x4E5C76, 0xB6C2D8)
-    static let success = adaptive(0x176049, 0x91E2C3)
-    static let successSurface = adaptive(0xE9F6F0, 0x233D37)
-    static let warning = adaptive(0x865110, 0xF4C686)
+    static let accent = adaptive(0xB3122A, 0xFF9CA0)
+    static let action = adaptive(0xB3122A, 0xD6303F)
+    static let onAction = adaptive(0xFFFFFF, 0xFFFFFF)
+    static let canvas = adaptive(0xF4F4F5, 0x161617)
+    static let panel = adaptive(0xFFFFFF, 0x212123)
+    static let line = adaptive(0xDCDCDF, 0x3D3D41)
+    static let equation = adaptive(0xFBE9EB, 0x43191E)
+    static let onEquation = adaptive(0xB3122A, 0xFF9CA0)
+    static let selection = adaptive(0xFBE9EB, 0x43191E)
+    static let mark = adaptive(0xD11F3A, 0xFF6B73)
+    static let ink = adaptive(0x1B1B1D, 0xF3F3F5)
+    static let muted = adaptive(0x56565B, 0xB9B9BF)
+    static let success = adaptive(0x1B6638, 0x92D9A6)
+    static let successSurface = adaptive(0xE5F2E7, 0x22382A)
+    static let warning = adaptive(0x8A5300, 0xF0C078)
+    static let conditional = adaptive(0x3F4A5A, 0xC5CEDB)
+    static let conditionalSurface = adaptive(0xE9ECF1, 0x2C333D)
 
     private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -67,7 +75,7 @@ struct WorkspaceView: View {
         HStack(alignment: .center, spacing: 13) {
             Image(systemName: "checkmark.square")
                 .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Palette.onEquation)
                 .frame(width: 42, height: 42)
                 .background(Palette.equation, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityHidden(true)
@@ -175,7 +183,7 @@ struct WorkspaceView: View {
             HStack(alignment: .center, spacing: 17) {
                 Text("a + b = c")
                     .font(.system(size: 30, weight: .medium, design: .serif))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Palette.onEquation)
                     .padding(.horizontal, 15)
                     .frame(height: 62)
                     .background(Palette.equation, in: RoundedRectangle(cornerRadius: 9))
@@ -218,8 +226,7 @@ struct WorkspaceView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .padding(.horizontal, 5)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Palette.action)
+                .buttonStyle(PrimaryButtonStyle())
             }
         }
         .fixedSize()
@@ -289,7 +296,28 @@ struct WorkspaceView: View {
                     updateNotice("Inputs changed. Run the search to update these results.")
                 }
 
-                solutionsTable(result)
+                if let summary = result.qualitySummary {
+                    HStack(spacing: 10) {
+                        Text(summary)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Palette.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 6)
+                        Picker("Show solutions as", selection: $presentation.display) {
+                            ForEach(SolutionDisplay.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .controlSize(.small)
+                        .fixedSize()
+                    }
+                }
+
+                if presentation.display == .chart, !result.solutions.isEmpty {
+                    QualityChart(solutions: result.scored, selection: $model.selection)
+                } else {
+                    solutionsTable(result)
+                }
             }
             .padding(14)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -298,8 +326,8 @@ struct WorkspaceView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     coverage(result)
-                    if let triple = model.selection {
-                        solutionDetails(triple, primes: result.parameters.primes)
+                    if let solution = result.scored.first(where: { $0.id == model.selection }) {
+                        solutionDetails(solution, primes: result.parameters.primes)
                     }
                 }
                 .padding(.trailing, 1)
@@ -326,17 +354,24 @@ struct WorkspaceView: View {
                                        description: Text("Try a different prime set or increase the cutoff."))
             }
         } else {
-            Table(result.solutions, selection: $model.selection) {
-                TableColumn("a") { triple in number(triple.a) }
-                TableColumn("b") { triple in number(triple.b) }
-                TableColumn("c (total)") { triple in number(triple.c, emphasized: true) }
+            Table(result.scored.sorted(using: presentation.sortOrder), selection: $model.selection,
+                  sortOrder: $presentation.sortOrder) {
+                TableColumn("a", value: \.a) { row in number(row.a) }
+                TableColumn("b", value: \.b) { row in number(row.b) }
+                TableColumn("c (total)", value: \.c) { row in number(row.c, emphasized: true) }
+                TableColumn("Quality", value: \.quality) { row in
+                    Text(row.qualityText)
+                        .font(.system(size: 13, weight: row.isHit ? .semibold : .regular, design: .monospaced))
+                        .foregroundStyle(row.isHit ? Palette.ink : Palette.muted)
+                        .padding(.vertical, 2)
+                }
             }
             .tableStyle(.inset(alternatesRowBackgrounds: false))
             .scrollContentBackground(.hidden)
             .background(Palette.canvas, in: RoundedRectangle(cornerRadius: 8))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.line) }
-            .accessibilityLabel("Solutions, sorted by total")
+            .accessibilityLabel("Solutions with quality scores")
         }
     }
 
@@ -357,11 +392,11 @@ struct WorkspaceView: View {
             detailRow("Searched through c", result.parameters.cutoff.formatted())
             detailRow("Allowed integers checked", result.candidateCount.formatted())
             if let bound = result.coverage.stoppingBound {
-                detailRow("Stopping cutoff", bound.cutoff.formatted())
+                detailRow(bound.isConjectural ? "Conditional cutoff" : "Stopping cutoff", bound.cutoff.formatted())
             }
             Divider()
 
-            coverageDetails(result.coverage)
+            coverageDetails(result)
         }
         .padding(14)
         .modifier(Panel())
@@ -370,27 +405,43 @@ struct WorkspaceView: View {
 
     private func coverageBadge(_ result: SearchResult) -> some View {
         let title: String
-        if case .complete = result.coverage {
+        var conditional = false
+        switch result.coverage {
+        case .complete:
             title = "All solutions verified"
-        } else {
+        case .conditional:
+            title = "Complete if c < rad(abc)² holds"
+            conditional = true
+        default:
             title = "Complete through c = \(result.parameters.cutoff.formatted())"
         }
 
-        return Label(title, systemImage: "checkmark.circle.fill")
+        return Label(title, systemImage: conditional ? "questionmark.circle" : "checkmark.circle.fill")
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Palette.success)
+            .foregroundStyle(conditional ? Palette.conditional : Palette.success)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 9)
             .padding(.horizontal, 9)
-            .background(Palette.successSurface, in: RoundedRectangle(cornerRadius: 7))
+            .background(conditional ? Palette.conditionalSurface : Palette.successSurface, in: RoundedRectangle(cornerRadius: 7))
     }
 
     @ViewBuilder
-    private func coverageDetails(_ coverage: SearchCoverage) -> some View {
+    private func coverageDetails(_ result: SearchResult) -> some View {
+        let coverage = result.coverage
         VStack(alignment: .leading, spacing: 7) {
             switch coverage {
             case .complete(let bound):
-                Text("Every solution lies within the stopping cutoff. The search matches the independently established count of \(bound.solutionCount).")
+                Text("Every solution lies within the stopping cutoff. The search matches the independently established count of \(bound.solutionCount ?? result.solutions.count).")
+            case .conditional:
+                Text("Every total through the cutoff was checked. Calling the list complete also relies on a bound that has not been proved.")
+            case .belowStoppingCutoff(let bound) where bound.isConjectural:
+                if bound.isWithinSearchLimit {
+                    Text("The app has no proven stopping rule for these primes. Searching through c = \(bound.cutoff.formatted()) gives a list that is complete if c < rad(abc)² always holds.")
+                    Button("Search to conditional cutoff") { model.runToStoppingCutoff() }
+                        .disabled(model.hasUnrunChanges || model.inProgress)
+                } else {
+                    Text("The app has no proven stopping rule for these primes, and the conditional cutoff is above its search limit of \(SearchParameters.maximumCutoff.formatted()).")
+                }
             case .belowStoppingCutoff(let bound):
                 Text("Search through c = \(bound.cutoff.formatted()) to verify the full list for these primes.")
                 Button("Search to stopping cutoff") { model.runToStoppingCutoff() }
@@ -400,18 +451,17 @@ struct WorkspaceView: View {
             case .boundMismatch:
                 Label("Global verification withheld", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Palette.warning)
-                Text("The computed result disagrees with the stopping rule.")
+                Text(result.coverageExplanation)
             }
 
             switch coverage.stoppingBound?.source {
-            case .twoPrimes(let derivation):
-                DisclosureGroup("Why this cutoff holds") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(derivation.argument, id: \.self) { step in
-                            Text(step).textSelection(.enabled)
-                        }
-                    }
-                    .padding(.top, 6)
+            case .twoPrimes, .elementary:
+                argument("Why this cutoff holds", coverage)
+            case .conjectural:
+                argument("What this cutoff assumes", coverage)
+                if let url = URL(string: StoppingBound.conjectureURL) {
+                    Link("About the abc conjecture", destination: url)
+                        .font(.system(size: 12, weight: .medium))
                 }
             case .published(let table):
                 if let url = URL(string: table) {
@@ -427,8 +477,20 @@ struct WorkspaceView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func solutionDetails(_ triple: Triple, primes: [Int]) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
+    private func argument(_ title: String, _ coverage: SearchCoverage) -> some View {
+        DisclosureGroup(title) {
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(coverage.stoppingBound?.argument ?? [], id: \.self) { step in
+                    Text(step).textSelection(.enabled)
+                }
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    private func solutionDetails(_ solution: ScoredSolution, primes: [Int]) -> some View {
+        let triple = solution.triple
+        return VStack(alignment: .leading, spacing: 11) {
             Text("Selected solution")
                 .font(.system(size: 15, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
@@ -442,6 +504,14 @@ struct WorkspaceView: View {
 
             Divider()
             detailRow("Greatest common divisor", IntegerSearch.gcd(triple.a, triple.b).formatted())
+            detailRow("rad(abc)", solution.radicalText)
+            detailRow("Quality", solution.qualityText)
+            Text(solution.isHit
+                 ? "c is larger than rad(abc), the product of the distinct primes involved. That is unusual among coprime sums."
+                 : "c is no larger than rad(abc), the product of the distinct primes involved. Most coprime sums are like this.")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .modifier(Panel())
@@ -465,6 +535,15 @@ struct WorkspaceView: View {
 @MainActor
 private final class WorkspacePresentation: ObservableObject {
     @Published var comparison: ComparisonLaunch?
+    @Published var display = SolutionDisplay.table
+    @Published var sortOrder = [KeyPathComparator(\ScoredSolution.c)]
+}
+
+private enum SolutionDisplay: String, CaseIterable, Identifiable {
+    case table = "Table"
+    case chart = "Chart"
+
+    var id: Self { self }
 }
 
 @MainActor
@@ -503,5 +582,29 @@ struct Panel: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Palette.panel, in: RoundedRectangle(cornerRadius: 12))
             .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.line) }
+    }
+}
+
+/// The main action in each window.
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Palette.onAction)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 30)
+            .background(Palette.action, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(RoundedRectangle(cornerRadius: 7))
+            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
+    }
+}
+
+/// A highlighted data point.
+struct DataDot: View {
+    var body: some View {
+        Circle().fill(Palette.mark)
+            .frame(width: 8, height: 8)
     }
 }

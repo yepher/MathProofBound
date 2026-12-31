@@ -41,6 +41,12 @@ struct ProofBoundApp: App {
         }
         .defaultSize(width: 1050, height: 730)
         .windowResizability(.contentMinSize)
+
+        Window("Curve and Wave Match", id: CurveWaveMatchView.windowID) {
+            CurveWaveMatchView()
+        }
+        .defaultSize(width: 1050, height: 760)
+        .windowResizability(.contentMinSize)
     }
 }
 
@@ -51,6 +57,7 @@ private struct ExploreCommands: Commands {
     var body: some Commands {
         CommandMenu("Explore") {
             Button("Open Math Bridge") { openWindow(id: MathBridgeView.windowID) }
+            Button("Open Curve and Wave Match") { openWindow(id: CurveWaveMatchView.windowID) }
         }
     }
 }

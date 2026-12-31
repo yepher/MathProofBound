@@ -1,7 +1,8 @@
 import Foundation
 
 struct SearchParameters: Equatable, Sendable {
-    static let maximumCutoff = 1_000_000
+    static let maximumPrime = 1_000_000
+    static let maximumCutoff = 1_000_000_000
 
     let primes: [Int]
     let cutoff: Int
@@ -15,7 +16,7 @@ struct SearchParameters: Equatable, Sendable {
         let parts = primeInput.split { $0.isWhitespace || $0 == "," }
         guard !parts.isEmpty else { throw InputError.missingPrimes }
         let values = try parts.map { part in
-            guard let value = Int(part), (2...Self.maximumCutoff).contains(value),
+            guard let value = Int(part), (2...Self.maximumPrime).contains(value),
                   Self.isPrime(value) else {
                 throw InputError.invalidPrime(String(part))
             }
@@ -52,7 +53,7 @@ struct SearchParameters: Equatable, Sendable {
             case .invalidPrime(let value):
                 "“\(value)” must be a prime between 2 and 1,000,000."
             case .invalidCutoff:
-                "Enter a cutoff between 2 and 1,000,000."
+                "Enter a cutoff between 2 and 1,000,000,000."
             }
         }
     }
@@ -69,9 +70,28 @@ struct SearchResult: Sendable {
     let parameters: SearchParameters
     let candidateCount: Int
     let solutions: [Triple]
+    let scored: [ScoredSolution]
+
+    init(parameters: SearchParameters, candidateCount: Int, solutions: [Triple]) {
+        self.parameters = parameters
+        self.candidateCount = candidateCount
+        self.solutions = solutions
+        scored = solutions.map { ScoredSolution($0, primes: parameters.primes) }
+    }
 }
 
 enum IntegerSearch {
+    /// Pair checks grow with the square of this count, so larger searches are refused up front.
+    static let maximumCandidates = 100_000
+
+    enum SearchError: LocalizedError {
+        case tooManyCandidates
+
+        var errorDescription: String? {
+            "This search needs more than \(IntegerSearch.maximumCandidates.formatted()) allowed integers. Use fewer primes or a lower cutoff."
+        }
+    }
+
     static func run(_ parameters: SearchParameters) throws -> SearchResult {
         var values: Set<Int> = [1]
         var frontier = [1]
@@ -88,6 +108,7 @@ enum IntegerSearch {
                     frontier.append(product)
                 }
             }
+            guard frontier.count <= maximumCandidates else { throw SearchError.tooManyCandidates }
         }
 
         let candidates = frontier.sorted()

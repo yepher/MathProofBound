@@ -82,7 +82,7 @@ private struct BridgeStageCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selected ? Palette.equation : Palette.panel, in: RoundedRectangle(cornerRadius: 10))
+        .background(selected ? Palette.selection : Palette.panel, in: RoundedRectangle(cornerRadius: 10))
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(selected ? Palette.accent : Palette.line) }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -153,6 +153,7 @@ struct MathBridgeView: View {
     @StateObject private var report = ReportExportState()
     @StateObject private var diagram = DiagramExport()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ScrollView {
@@ -201,6 +202,11 @@ struct MathBridgeView: View {
                     .foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 10)
+            Button {
+                openWindow(id: CurveWaveMatchView.windowID)
+            } label: {
+                Label("See the match", systemImage: "waveform.path")
+            }
             Menu {
                 Button("Evidence report") {
                     report.document = EvidenceDocument(text: model.result.evidenceReport)
@@ -231,8 +237,7 @@ struct MathBridgeView: View {
                 numberInput("B", text: $model.bText)
                 numberInput("Prime p", text: $model.primeText)
                 Button("Compute bridge") { model.compute() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Palette.action)
+                    .buttonStyle(PrimaryButtonStyle())
                     .controlSize(.large)
             }
             if let issue = model.issue {

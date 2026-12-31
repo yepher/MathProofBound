@@ -6,6 +6,14 @@ Open `ProofBound.xcodeproj` and run the **ProofBound** scheme. The app starts wi
 
 Choose **Walk me through it** in the main window or Help menu to run the first example at 127, raise the cutoff to 128, and see exactly why the proof status changes.
 
+Run the tests with Product → Test in Xcode, or from Terminal:
+
+```sh
+xcodebuild -project ProofBound.xcodeproj -scheme ProofBound test
+```
+
+The Xcode project is generated from `project.yml`. After adding or removing files, run `xcodegen generate`.
+
 ## How verification works
 
 The search generates every integer using the allowed primes through the selected cutoff, enumerates candidate pairs, and checks the sum and coprimality. The published cutoffs in the table can be cross-checked against [von Känel and Matschke’s S-unit results](https://bmatschke.github.io/solving-classical-diophantine-equations/#data-for-s-unit-equations).
@@ -17,7 +25,7 @@ The search generates every integer using the allowed primes through the selected
 | 2, 3, 5, 7 | 4,375 | 63 |
 | 2, 3, 5, 7, 11 | 18,225 | 190 |
 
-The global verification badge requires a completed search through a known cutoff and agreement with the expected count and largest total. The app derives its own cutoff for two-prime sets, as described below. Other prime sets without a supported rule are reported through the selected cutoff. The GLn repo’s general effective abc result is a separate route.
+The global verification badge requires a completed search through a known cutoff and agreement with the expected count and largest total. The app derives its own proven cutoff for two-prime sets, for 2 alone, and for any set without 2, as described below. Every other prime set gets a conditional cutoff, which never earns the verification badge. The GLn repo’s general effective abc result is a separate route.
 
 The macOS target includes an app icon and App Sandbox configuration with user-selected report-folder access. Set your signing team and confirm the bundle ID before distribution. App Store submission is pending.
 
@@ -26,6 +34,24 @@ The macOS target includes an app icon and App Sandbox configuration with user-se
 For any two distinct allowed primes, the app derives a stopping cutoff without a solution table. If both primes are odd, parity rules out every triple. With 2 and an odd prime q, pairwise coprimality forces one addend to be 1. Factoring qⁿ ± 1 reduces the remaining cases to testing whether q − 1 or q + 1 is a power of two, plus the exceptional triple 1 + 8 = 9 when q = 3.
 
 Choose **Derived cutoff · 2, 31** to see the argument. Because 30 is not a power of two and 32 is, the cutoff is 32 and the full list is 1 + 1 = 2 and 1 + 31 = 32. Expand **Why this cutoff holds** or export a report to read all the steps. The independently enumerated results must agree with the derived count and largest total before the app marks the search complete.
+
+## One prime and odd primes
+
+If 2 is not an allowed prime, a, b, and c are all odd. The sum of two odd integers is even, so there are no solutions at any size. If 2 is the only allowed prime, the full list is 1 + 1 = 2.
+
+## Conditional cutoff
+
+For every other prime set, the app offers a cutoff that depends on an unproven bound: `c < rad(abc)²`, where `rad(abc)` is the product of the distinct primes dividing the three numbers. Since only the allowed primes can appear, every solution would then lie below the square of their product. For 2, 3, and 7, that is 42² = 1,764.
+
+This bound is sharper than the general abc statement, which allows exceptions up to a constant, so a proof of abc alone does not establish it. A search that reaches this cutoff is marked **Complete if c < rad(abc)² holds**, and the report states the assumption.
+
+Searches accept cutoffs up to 1,000,000,000 and stop with a message if they need more than 100,000 allowed integers.
+
+## Quality scores
+
+Each solution has an abc quality, `log c / log rad(abc)`. Above 1, `c` is larger than the product of the distinct primes dividing the three numbers, which is unusual. For example, 3 + 125 = 128 scores 1.427, since `rad(abc)` is 30.
+
+Click **Quality** in the table to sort by it, or switch to **Chart** to plot quality against `c`. Select a row or a dot to see how the score was computed. Exported search reports include every score.
 
 ## Compare and save searches
 
@@ -38,3 +64,14 @@ Use **Save comparison** in the comparison window or **Saved → Save completed s
 Open **Math Bridge** from the workspace or the Explore menu. Enter integer coefficients for the short Weierstrass equation, and choose a prime from 5 to 997 with nonsingular reduction of the model. The workspace follows the same data through an exact point count, the Frobenius polynomial, its symmetric square, and a local Euler factor in arithmetic normalization.
 
 Select a stage or use **Play bridge** to see the route in order. Export a PNG diagram or an evidence report with the computations and Lean source links. The global automorphic statements are linked as sources with application conditions. The workspace computes a single local example.
+
+### Curve and wave match
+
+Choose **See the match** in Math Bridge, or **Open Curve and Wave Match** in the Explore menu. The app compares two separately computed lists for primes from 5 to 997:
+
+- **Curve:** `p + 1 − N`, from counting the `N` points on an elliptic curve modulo `p`.
+- **Wave:** the coefficient of `q^p` in a modular form, found by multiplying out its eta product.
+
+Six pairs are included, at levels 11, 14, 15, 27, 32, and 36. Each of these levels has one weight-two newform, and it has a short product formula. Primes dividing either level are left out. Pick a wave from a different level to see the match fail. Wrong pairs among levels 27, 32, and 36 still agree fairly often, mostly because both values are 0 at many primes.
+
+The app checks the listed primes only. The match at larger primes relies on the published modularity theorem, which the app does not prove. **Export report** saves every value and states this scope.

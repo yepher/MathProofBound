@@ -11,6 +11,8 @@ struct SearchPreset: Identifiable, Equatable {
         SearchPreset(id: "235", name: "Classic example", primes: "2, 3, 5", cutoff: "128", icon: "square.grid.2x2"),
         SearchPreset(id: "23", name: "Two primes", primes: "2, 3", cutoff: "9", icon: "circle.grid.2x2"),
         SearchPreset(id: "231", name: "Derived cutoff", primes: "2, 31", cutoff: "32", icon: "function"),
+        SearchPreset(id: "357", name: "Odd primes only", primes: "3, 5, 7", cutoff: "100", icon: "nosign"),
+        SearchPreset(id: "237", name: "Conditional cutoff", primes: "2, 3, 7", cutoff: "1764", icon: "questionmark.circle"),
         SearchPreset(id: "2357", name: "Four primes", primes: "2, 3, 5, 7", cutoff: "4375", icon: "square.stack.3d.up"),
         SearchPreset(id: "235711", name: "Five primes", primes: "2, 3, 5, 7, 11", cutoff: "18225", icon: "list.number"),
     ]
@@ -57,7 +59,8 @@ final class SearchModel: ObservableObject {
 
     func runToStoppingCutoff() {
         guard !inProgress, !hasUnrunChanges,
-              let result, case .belowStoppingCutoff(let bound) = result.coverage else { return }
+              let result, case .belowStoppingCutoff(let bound) = result.coverage,
+              bound.isWithinSearchLimit else { return }
         cutoffInput = String(bound.cutoff)
         run()
     }

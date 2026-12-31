@@ -53,6 +53,7 @@ extension SearchCoverage {
     var reportLabel: String {
         switch self {
         case .complete: "All solutions verified"
+        case .conditional: "Complete if c < rad(abc)² holds"
         case .bounded, .belowStoppingCutoff: "Complete within cutoff"
         case .boundMismatch: "Global verification withheld"
         }

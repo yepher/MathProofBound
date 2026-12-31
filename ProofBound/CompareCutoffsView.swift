@@ -79,8 +79,7 @@ struct CompareCutoffsView: View {
                 Button("Cancel comparison") { model.cancel() }
             } else {
                 Button("Compare") { model.run() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Palette.action)
+                    .buttonStyle(PrimaryButtonStyle())
                     .keyboardShortcut(.defaultAction)
             }
         }

@@ -57,8 +57,7 @@ struct HelpView: View {
             Spacer()
             Button("Overview") { reader.scrollTo(Topic.overview, anchor: .top) }
             Button("First example") { reader.scrollTo(Topic.example, anchor: .top) }
-                .buttonStyle(.borderedProminent)
-                .tint(Palette.action)
+                .buttonStyle(PrimaryButtonStyle())
         }
         .controlSize(.small)
         .padding(.horizontal, 24)
@@ -109,6 +108,16 @@ struct HelpView: View {
             step(4, "Read the stopping rule",
                  text: "A published classification for these three primes establishes that every qualifying sum has c ≤ 128. The app reaches that cutoff and independently finds the same count and largest total, so Search coverage says All solutions verified. That status applies to this prime set. For other sets, the app shows the range it has checked unless it has a stopping rule for them.")
 
+            step(5, "Know when completeness is conditional",
+                 text: "Try Examples → Conditional cutoff. The app has no proven stopping rule for 2, 3, and 7. If c < rad(abc)² always holds, every solution lies below (2 × 3 × 7)² = 1,764. That bound is unproven, so the app labels the list conditional and never calls it verified. Here rad(abc) means the product of the distinct primes dividing a, b, and c.")
+
+            step(6, "Hunt for high quality",
+                 text: "Quality compares c with rad(abc): it is log c divided by log rad(abc). Above 1, c is larger than the product of the primes that made it, which is unusual. Click the Quality column to sort, or switch to Chart. In the classic example, 3 + 125 = 128 scores 1.427, because rad(abc) is only 2 × 3 × 5 = 30.")
+
+            Divider()
+
+            topic("See a curve match a wave", text: "Open Explore → Open Curve and Wave Match. The app counts points on a curve at each prime, then separately multiplies out the formula of a wave, known as a modular form. For the right pair, the two lists agree at every prime checked. Choose a different wave to see the match fall apart.")
+
             if let bound = StoppingBound.matching(primes: [2, 3, 5]),
                case .published(let table) = bound.source,
                let url = URL(string: table) {
@@ -135,7 +144,7 @@ struct HelpView: View {
                 .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Palette.accent)
                 .frame(width: 24, height: 24)
-                .background(Palette.equation, in: Circle())
+                .background(Palette.selection, in: Circle())
                 .accessibilityLabel("Step \(number)")
             topic(title, text: text)
         }

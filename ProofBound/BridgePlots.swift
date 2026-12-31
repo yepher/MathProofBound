@@ -32,7 +32,7 @@ struct CurvePointPlot: View {
                 let y = frame.maxY - CGFloat(point.y) / last * frame.height
                 let dot = Path(ellipseIn: CGRect(x: x - diameter / 2, y: y - diameter / 2,
                                                  width: diameter, height: diameter))
-                context.fill(dot, with: .color(Palette.accent))
+                context.fill(dot, with: .color(Palette.mark))
             }
         }
         .frame(height: 180)
@@ -63,7 +63,9 @@ struct SpectrumPlot: View {
                 let x = center.x + CGFloat(root.real / radius) * scale
                 let y = center.y - CGFloat(root.imaginary / radius) * scale
                 let dot = Path(ellipseIn: CGRect(x: x - 4.5, y: y - 4.5, width: 9, height: 9))
-                context.fill(dot, with: .color(index == 1 && roots.count == 3 ? Palette.success : Palette.accent))
+                // The middle weight, αβ, is hollow so it stands apart from α² and β².
+                context.fill(dot, with: .color(index == 1 && roots.count == 3 ? Palette.canvas : Palette.mark))
+                context.stroke(dot, with: .color(Palette.mark), lineWidth: 1.5)
             }
             context.draw(Text("Re").font(.system(size: 10)).foregroundStyle(Palette.muted),
                          at: CGPoint(x: size.width - 16, y: center.y - 12))
