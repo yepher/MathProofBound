@@ -2,9 +2,12 @@ import SwiftUI
 
 struct HelpCommands: Commands {
     @Environment(\.openWindow) private var openWindow
+    @AppStorage(WelcomePresenter.pendingKey) private var welcomePending = true
 
     var body: some Commands {
         CommandGroup(replacing: .help) {
+            Button("Welcome") { welcomePending = true }
+
             Button("MathProofBound Help") {
                 openWindow(id: HelpView.windowID)
             }
@@ -114,7 +117,12 @@ struct HelpView: View {
             step(6, "Hunt for high quality",
                  text: "Quality compares c with rad(abc): it is log c divided by log rad(abc). Above 1, c is larger than the product of the primes that made it, which is unusual. Click the Quality column to sort, or switch to Chart. In the classic example, 3 + 125 = 128 scores 1.427, because rad(abc) is only 2 × 3 × 5 = 30.")
 
+            step(7, "Let someone else check it",
+                 text: "Choose Export → Lean proof to save a file for Lean, a program that checks mathematical proofs line by line. If Lean accepts the file, the list is right even if this app has bugs. Results that depend on a published list or an unproven bound say so in the file, as a named assumption.")
+
             Divider()
+
+            topic("Test yourself", text: "Open Challenges from the main window. In each one you make a prediction, run the search, then decide whether you can stop looking. There are ten, and your best scores are kept on this Mac.")
 
             topic("See a curve match a wave", text: "Open Explore → Open Curve and Wave Match. The app counts points on a curve at each prime, then separately multiplies out the formula of a wave, known as a modular form. For the right pair, the two lists agree at every prime checked. Choose a different wave to see the match fall apart.")
 

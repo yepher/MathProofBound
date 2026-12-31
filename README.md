@@ -2,9 +2,11 @@
 
 MathProofBound is a native macOS workbench for positive, coprime integer triples with `a + b = c` and `a ≤ b`. Choose which primes may divide the three numbers, then search up to a cutoff.
 
-Open `ProofBound.xcodeproj` and run the **ProofBound** scheme. The app starts with primes 2, 3, and 5 and searches to the published maximum of 128. Select any solution to inspect its factors and greatest common divisor. Use **Export report** to save the completed run, its coverage, and any source citation.
+Open `ProofBound.xcodeproj` and run the **ProofBound** scheme. The app starts with primes 2, 3, and 5 and searches to the published maximum of 128. Select any solution to inspect its factors and greatest common divisor. Use **Export → Evidence report** to save the completed run, its coverage, and any source citation.
 
-Choose **Walk me through it** in the main window or Help menu to run the first example at 127, raise the cutoff to 128, and see exactly why the proof status changes.
+The first time the app opens, a welcome screen offers the walkthrough, the challenges, or the main window. Choose **Help → Welcome** to see it again.
+
+Choose **Explore → Walk me through it** in the main window, or use the Help menu, to run the first example at 127, raise the cutoff to 128, and see exactly why the proof status changes.
 
 Run the tests with Product → Test in Xcode, or from Terminal:
 
@@ -13,6 +15,12 @@ xcodebuild -project ProofBound.xcodeproj -scheme ProofBound test
 ```
 
 The Xcode project is generated from `project.yml`. After adding or removing files, run `xcodegen generate`.
+
+## Challenges
+
+Choose **Challenges** in the main window for ten short puzzles. Each one asks for a prediction, runs the search or the curve comparison, then asks whether you can stop there and why. Best scores are saved on this Mac, and any challenge can be replayed.
+
+Counts, stopping verdicts, and best sums are computed by the same code as the rest of the app. To add a challenge, edit `Challenge.all` in `ProofBound/Challenge.swift` and add its expected answers to `ChallengeTests`.
 
 ## How verification works
 
@@ -53,6 +61,32 @@ Each solution has an abc quality, `log c / log rad(abc)`. Above 1, `c` is larger
 
 Click **Quality** in the table to sort by it, or switch to **Chart** to plot quality against `c`. Select a row or a dot to see how the score was computed. Exported search reports include every score.
 
+## Lean proofs
+
+Choose **Export → Lean proof** to save the current result as a Lean 4 file. It uses no library beyond Lean itself. If [Lean](https://lean-lang.org) is installed, check it with:
+
+```sh
+lean "MathProofBound proof.lean"
+```
+
+No errors means every proof was accepted. Every file proves that each listed solution is valid and that none is missing up to a stated limit. What it says beyond that limit depends on the primes:
+
+| Allowed primes | Claim about larger totals |
+|---|---|
+| No 2 in the list | Proved: there are no solutions |
+| 2 alone, or 2 and one odd prime, searched to the cutoff | Proved: the list is complete |
+| Sets with a published list, searched to the cutoff | Complete if the published bound holds, stated as an assumption |
+| Other sets, searched to the conditional cutoff | Complete if the unproven bound holds, stated as an assumption |
+| Any search that stops short | No claim |
+
+Checking gets slow as the list of allowed numbers grows, so the app exports files with at most 400. That rules out the full list for 2, 3, 5, 7, and 11, which needs 657. The files were tested with Lean 4.34.1.
+
+The test suite checks exports with Lean when you point it at a copy. Otherwise those tests are skipped:
+
+```sh
+TEST_RUNNER_LEAN=/path/to/lean xcodebuild -project ProofBound.xcodeproj -scheme ProofBound test
+```
+
 ## Compare and save searches
 
 Open a completed search and choose **Compare cutoffs**. With the 2 and 31 example, the app suggests 31 against the completed cutoff of 32. The comparison lists the additional triples and the proof status at each cutoff. **Export both runs** writes the difference and both evidence reports to one text file.
@@ -61,7 +95,7 @@ Use **Save comparison** in the comparison window or **Saved → Save completed s
 
 ## Math Bridge
 
-Open **Math Bridge** from the workspace or the Explore menu. Enter integer coefficients for the short Weierstrass equation, and choose a prime from 5 to 997 with nonsingular reduction of the model. The workspace follows the same data through an exact point count, the Frobenius polynomial, its symmetric square, and a local Euler factor in arithmetic normalization.
+Open **Math Bridge** from the Explore menu. Enter integer coefficients for the short Weierstrass equation, and choose a prime from 5 to 997 with nonsingular reduction of the model. The workspace follows the same data through an exact point count, the Frobenius polynomial, its symmetric square, and a local Euler factor in arithmetic normalization.
 
 Select a stage or use **Play bridge** to see the route in order. Export a PNG diagram or an evidence report with the computations and Lean source links. The global automorphic statements are linked as sources with application conditions. The workspace computes a single local example.
 

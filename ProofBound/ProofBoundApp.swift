@@ -9,6 +9,7 @@ struct ProofBoundApp: App {
         WindowGroup("MathProofBound") {
             WorkspaceView(model: model, saved: saved)
                 .frame(minWidth: 850, minHeight: 600)
+                .modifier(WelcomePresenter())
                 .task {
                     if model.result == nil { model.run() }
                 }
@@ -36,6 +37,12 @@ struct ProofBoundApp: App {
         .defaultSize(width: 630, height: 540)
         .windowResizability(.contentMinSize)
 
+        Window("Challenges", id: ChallengesView.windowID) {
+            ChallengesView()
+        }
+        .defaultSize(width: 940, height: 700)
+        .windowResizability(.contentMinSize)
+
         Window("Math Bridge", id: MathBridgeView.windowID) {
             MathBridgeView()
         }
@@ -56,6 +63,8 @@ private struct ExploreCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Explore") {
+            Button("Open Challenges") { openWindow(id: ChallengesView.windowID) }
+            Divider()
             Button("Open Math Bridge") { openWindow(id: MathBridgeView.windowID) }
             Button("Open Curve and Wave Match") { openWindow(id: CurveWaveMatchView.windowID) }
         }

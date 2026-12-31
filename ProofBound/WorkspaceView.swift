@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Red pen on white paper. Red marks actions, selections, and data.
 /// Warnings are amber and conditional results slate, so red never signals an error.
@@ -45,7 +46,7 @@ struct WorkspaceView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 12) {
             header
             searchForm
             if let result = model.result {
@@ -59,8 +60,7 @@ struct WorkspaceView: View {
             }
         }
         .padding(.horizontal, 24)
-        .padding(.top, 18)
-        .padding(.bottom, 18)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Palette.canvas)
         .foregroundStyle(Palette.ink)
@@ -72,42 +72,33 @@ struct WorkspaceView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 13) {
-            Image(systemName: "checkmark.square")
+        HStack(alignment: .center, spacing: 10) {
+            Text("Integer triple search")
                 .font(.system(size: 21, weight: .semibold))
-                .foregroundStyle(Palette.onEquation)
-                .frame(width: 42, height: 42)
-                .background(Palette.equation, in: RoundedRectangle(cornerRadius: 10))
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Integer triple search")
-                    .font(.system(size: 27, weight: .semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Text("Find positive integers that add up using only the primes you allow.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Palette.muted)
-            }
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 10)
 
             Button {
-                openWindow(id: MathBridgeView.windowID)
+                openWindow(id: ChallengesView.windowID)
             } label: {
-                Label("Math Bridge", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                Label("Challenges", systemImage: "flag.checkered")
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
             .fixedSize()
 
-            Button {
-                openWindow(id: FirstSearchWalkthrough.windowID)
+            Menu {
+                Button("Walk me through it") { openWindow(id: FirstSearchWalkthrough.windowID) }
+                Button("Math Bridge") { openWindow(id: MathBridgeView.windowID) }
+                Button("Curve and Wave Match") { openWindow(id: CurveWaveMatchView.windowID) }
             } label: {
-                Label("Walk me through it", systemImage: "play.circle")
+                Label("Explore", systemImage: "safari")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
+            .menuStyle(.borderedButton)
             .fixedSize()
+            .controlSize(.large)
 
             savedMenu
 
@@ -182,10 +173,10 @@ struct WorkspaceView: View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center, spacing: 17) {
                 Text("a + b = c")
-                    .font(.system(size: 30, weight: .medium, design: .serif))
+                    .font(.system(size: 27, weight: .medium, design: .serif))
                     .foregroundStyle(Palette.onEquation)
-                    .padding(.horizontal, 15)
-                    .frame(height: 62)
+                    .padding(.horizontal, 14)
+                    .frame(height: 54)
                     .background(Palette.equation, in: RoundedRectangle(cornerRadius: 9))
                     .accessibilityLabel("a plus b equals c")
 
@@ -206,12 +197,12 @@ struct WorkspaceView: View {
                     .foregroundStyle(Palette.warning)
                     .accessibilityAddTraits(.updatesFrequently)
             } else {
-                Text("Searches positive, coprime triples. Each pair appears once, with a ≤ b.")
+                Text("Finds positive sums where only these primes divide a, b, and c, and a and b share no prime factor.")
                     .foregroundStyle(Palette.muted)
             }
         }
         .font(.system(size: 12))
-        .padding(15)
+        .padding(12)
         .modifier(Panel())
     }
 
@@ -281,12 +272,22 @@ struct WorkspaceView: View {
                     .controlSize(.small)
                     .disabled(model.inProgress)
 
-                    Button {
-                        reportExport.document = EvidenceDocument(result: result)
-                        reportExport.isPresenting = true
+                    Menu {
+                        Button("Evidence report") { reportExport.present(EvidenceDocument(result: result)) }
+                        Button("Lean proof") {
+                            do {
+                                let proof = try LeanExport(result)
+                                reportExport.present(EvidenceDocument(text: proof.text), as: .leanSource,
+                                                     named: "MathProofBound proof")
+                            } catch {
+                                reportExport.error = error.localizedDescription
+                            }
+                        }
                     } label: {
-                        Label("Export report", systemImage: "square.and.arrow.up")
+                        Label("Export", systemImage: "square.and.arrow.up")
                     }
+                    .menuStyle(.borderedButton)
+                    .fixedSize()
                     .controlSize(.small)
                 }
 
@@ -551,6 +552,16 @@ final class ReportExportState: ObservableObject {
     @Published var document: EvidenceDocument?
     @Published var isPresenting = false
     @Published var error: String?
+    private(set) var contentType = UTType.plainText
+    private(set) var filename: String?
+
+    /// Uses the exporter's default filename when `filename` is nil.
+    func present(_ document: EvidenceDocument, as contentType: UTType = .plainText, named filename: String? = nil) {
+        self.document = document
+        self.contentType = contentType
+        self.filename = filename
+        isPresenting = true
+    }
 }
 
 struct ReportExporter: ViewModifier {
@@ -560,12 +571,12 @@ struct ReportExporter: ViewModifier {
     func body(content: Content) -> some View {
         content
             .fileExporter(isPresented: $state.isPresenting, document: state.document,
-                          contentType: .plainText, defaultFilename: filename) { outcome in
+                          contentType: state.contentType, defaultFilename: state.filename ?? filename) { outcome in
                 if case .failure(let error) = outcome, (error as NSError).code != NSUserCancelledError {
                     state.error = error.localizedDescription
                 }
             }
-            .alert("Couldn’t export report", isPresented: Binding(
+            .alert("Couldn’t export", isPresented: Binding(
                 get: { state.error != nil },
                 set: { value in if !value { state.error = nil } }
             )) {

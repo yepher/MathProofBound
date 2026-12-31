@@ -1,8 +1,13 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension UTType {
+    static let leanSource = UTType(filenameExtension: "lean", conformingTo: .plainText) ?? .plainText
+}
+
 struct EvidenceDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.plainText] }
+    static var writableContentTypes: [UTType] { [.plainText, .leanSource] }
     let text: String
 
     init(result: SearchResult) {

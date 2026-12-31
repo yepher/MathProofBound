@@ -92,7 +92,8 @@ enum IntegerSearch {
         }
     }
 
-    static func run(_ parameters: SearchParameters) throws -> SearchResult {
+    /// Every product of the allowed primes up to the cutoff, in ascending order. Nil if there are more than `maximum`.
+    static func allowedIntegers(_ parameters: SearchParameters, maximum: Int) throws -> [Int]? {
         var values: Set<Int> = [1]
         var frontier = [1]
         var position = 0
@@ -108,10 +109,16 @@ enum IntegerSearch {
                     frontier.append(product)
                 }
             }
-            guard frontier.count <= maximumCandidates else { throw SearchError.tooManyCandidates }
+            if frontier.count > maximum { return nil }
         }
+        return frontier.sorted()
+    }
 
-        let candidates = frontier.sorted()
+    static func run(_ parameters: SearchParameters) throws -> SearchResult {
+        guard let candidates = try allowedIntegers(parameters, maximum: maximumCandidates) else {
+            throw SearchError.tooManyCandidates
+        }
+        let values = Set(candidates)
         var solutions: [Triple] = []
         for (index, a) in candidates.enumerated() {
             try Task.checkCancellation()
