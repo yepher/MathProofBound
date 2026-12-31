@@ -18,6 +18,25 @@ xcodebuild -project ProofBound.xcodeproj -scheme ProofBound test
 
 The Xcode project is generated from `project.yml`. After adding or removing files, run `xcodegen generate`.
 
+## macOS updates and GitHub releases
+
+The **ProofBoundGitHub** scheme builds a direct download with Sparkle. Use **MathProofBound → Check for Updates…** for a manual check or use **Settings** to control background checks and automatic installation. The **ProofBound** scheme is the Mac App Store build. The App Store handles its updates.
+
+The GitHub build reads the signed `appcast.xml` attached to the latest stable [GitHub release](https://github.com/yepher/MathProofBound/releases). For unauthenticated clients this feed becomes available when the repository is public and a release includes both assets.
+
+### Prepare a public GitHub release
+
+1. Raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, then run `xcodegen generate`. The build number must increase on every update.
+2. In Xcode, select **ProofBoundGitHub**, set the signing team, and archive the app. Export with a Developer ID Application certificate. Use Xcode's notarization flow, or submit an archive with `xcrun notarytool` and staple the approved ticket to `MathProofBound.app` with `xcrun stapler staple`. If you use an [Apple app-specific password](https://support.apple.com/en-us/102654), use it only for notarization and store it in a Keychain profile via `xcrun notarytool store-credentials MathProofBound`. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+3. Download the [Sparkle release tools](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2). The private update-signing key is held in the macOS Keychain under the Sparkle account `MathProofBound`. Use the same key for subsequent releases. Only its public key is in the app.
+4. Package the exported, notarized app and generate the signed feed with the helper:
+
+   ```sh
+   scripts/prepare-github-update.sh /path/to/MathProofBound.app /path/to/Sparkle/bin build/github-release
+   ```
+
+5. Create a draft GitHub release tagged `v<MARKETING_VERSION>`, attach the generated ZIP and `appcast.xml`, then publish it as the latest stable release. Keep both assets together for every stable release. An older GitHub build can then check and install the update.
+
 ## Challenges
 
 Choose **Challenges** in the main window for ten short puzzles. Each one asks for a prediction, runs the search or the curve comparison, then asks whether you can stop there and why. Best scores are saved on this Mac, and any challenge can be replayed.
@@ -107,13 +126,17 @@ Use **Save comparison** in the comparison window or **Saved → Save completed s
 
 ## Math Bridge
 
-Open **Math Bridge** from the Explore menu. Enter integer coefficients for the short Weierstrass equation, and choose a prime from 5 to 997 with nonsingular reduction of the model. The workspace follows the same data through an exact point count, the Frobenius polynomial, its symmetric square, and a local Euler factor in arithmetic normalization.
+Open **Math Bridge** from the Explore menu. Enter integer coefficients for the short Weierstrass equation, and choose a prime from 5 to 997. The workspace follows the same data through an exact point count, the Frobenius polynomial, its symmetric square, and a local Euler factor in arithmetic normalization.
+
+At a prime that divides the discriminant, the curve breaks. The app says whether it has a split crossing, a non-split crossing, or a cusp, and shows the number it leaves behind: 1, −1, or 0. For `y² = x³ − x + 1`, click **See it break at 23**. This follows the [worked example in the gln guide](https://github.com/yepher/gln/blob/main/gln-for-dummies/understanding_gln.md#what-happens-at-the-exceptional-primes). At a cusp the app stops before the symmetric square, which needs more than the point count.
 
 Select a stage or use **Play bridge** to see the route in order. Export a PNG diagram or an evidence report with the computations and Lean source links. The global automorphic statements are linked as sources with application conditions. The workspace computes a single local example.
 
 ### Curve of a solution
 
 Select a solution and click **See its curve**. The app builds the Frey curve `y² = x(x − a)(x + b)`. Its roots `0`, `a`, and `−b` are apart by `a`, `b`, and `c`, so an odd prime makes two of them collide exactly when it divides one of the three numbers.
+
+At each break the window says whether the crossing is split, which gives the number 1, or non-split, which gives −1.
 
 The window counts points at small odd primes and at every prime up to 997 that breaks the curve. It also compares the curve with the app’s six waves at primes up to 997. A few small sums match one, such as `1 + 1 = 2` (level 32) and `1 + 15 = 16` (level 15). Others, such as `9 + 16 = 25`, match only after **Swap a and b**, which gives a different curve.
 

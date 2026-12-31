@@ -6,13 +6,17 @@ settings:
   base:
     DEVELOPMENT_LANGUAGE: en
     SWIFT_VERSION: "5.0"
-targets:
-  ProofBound:
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.2
+targetTemplates:
+  ProofBoundApp:
     type: application
     platform: macOS
     sources:
       - path: ProofBound
-        excludes: [Info.plist]
+        excludes: [Info.plist, GitHub-Info.plist, "*.entitlements"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yepher.mathproofbound
@@ -29,6 +33,18 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "1"
+targets:
+  ProofBound:
+    templates: [ProofBoundApp]
+  ProofBoundGitHub:
+    templates: [ProofBoundApp]
+    dependencies:
+      - package: Sparkle
+    settings:
+      base:
+        INFOPLIST_FILE: ProofBound/GitHub-Info.plist
+        CODE_SIGN_ENTITLEMENTS: ProofBound/MathProofBoundGitHub.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) GITHUB_UPDATES
   ProofBoundTests:
     type: bundle.unit-test
     platform: macOS
@@ -36,7 +52,7 @@ targets:
     sources:
       - ProofBoundTests
       - path: ProofBound
-        excludes: [ProofBoundApp.swift, Assets.xcassets, Info.plist, "*.entitlements"]
+        excludes: [ProofBoundApp.swift, GitHubUpdates.swift, Assets.xcassets, Info.plist, GitHub-Info.plist, "*.entitlements"]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yepher.mathproofbound.tests
@@ -49,3 +65,7 @@ schemes:
         ProofBoundTests: [test]
     test:
       targets: [ProofBoundTests]
+  ProofBoundGitHub:
+    build:
+      targets:
+        ProofBoundGitHub: all

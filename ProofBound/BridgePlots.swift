@@ -81,6 +81,6 @@ struct SpectrumPlot: View {
                          at: CGPoint(x: center.x + 16, y: 13))
         }
         .frame(height: 180)
-        .accessibilityLabel("\(roots.count) eigenvalues plotted in the complex plane, with multiplicity")
+        .accessibilityLabel("\(roots.count) \(roots.count == 1 ? "eigenvalue" : "eigenvalues") plotted in the complex plane, with multiplicity")
     }
 }

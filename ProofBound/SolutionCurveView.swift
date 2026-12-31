@@ -153,13 +153,19 @@ struct SolutionCurveContent: View {
         let reduction = curve.reduction(at: prime)
         return VStack(alignment: .leading, spacing: 11) {
             heading("Modulo \(prime)")
-            Label(reduction.broken == nil ? "Smooth" : "Broken", systemImage: reduction.broken == nil ? "checkmark.circle.fill" : "xmark.circle")
+            Label(reduction.kind.map { "Broken: \($0.name.lowercased())" } ?? "Smooth", systemImage: reduction.broken == nil ? "checkmark.circle.fill" : "xmark.circle")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(reduction.broken == nil ? Palette.success : Palette.warning)
             CurvePointPlot(prime: prime, points: reduction.points, ringed: reduction.doublePoint)
             paragraph(curve.explanation(of: reduction))
             if reduction.doublePoint != nil {
                 paragraph("The ring marks the double point.")
+            }
+            if let kind = reduction.kind {
+                paragraph(kind.explanation(at: prime))
+                if let url = URL(string: BridgeReferences.exceptionalPrimes) {
+                    Link("Read about exceptional primes in the guide", destination: url).font(.system(size: 13, weight: .medium))
+                }
             }
             Text("\(reduction.points.count) points + 1 at infinity = \(reduction.pointCount)")
                 .font(.system(size: 14, weight: .medium, design: .monospaced))
@@ -225,7 +231,7 @@ struct SolutionCurveContent: View {
                 .font(.system(size: 13, weight: .medium, design: .monospaced))
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-            paragraph("The app built this from the curve’s point counts. At a smooth prime p, the number in front of qᵖ is p + 1 minus the count. The picture shows two repeats of the wave.")
+            paragraph("The app built this from the curve’s point counts. At a smooth prime p, the number in front of qᵖ is p + 1 minus the count. Broken primes give 1 or −1. The picture shows two repeats of the wave.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

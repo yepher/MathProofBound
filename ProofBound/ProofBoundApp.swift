@@ -5,6 +5,10 @@ struct ProofBoundApp: App {
     @StateObject private var model = SearchModel()
     @StateObject private var saved = SavedWorkStore()
 
+    #if GITHUB_UPDATES
+    private let updates = GitHubUpdates()
+    #endif
+
     var body: some Scene {
         WindowGroup("MathProofBound") {
             WorkspaceView(model: model, saved: saved)
@@ -17,6 +21,9 @@ struct ProofBoundApp: App {
         .defaultSize(width: 1110, height: 740)
         .handlesExternalEvents(matching: [])
         .commands {
+            #if GITHUB_UPDATES
+            CheckForUpdatesCommands(updater: updates.controller.updater)
+            #endif
             HelpCommands()
             ExploreCommands()
             CommandMenu("Search") {
@@ -66,6 +73,11 @@ struct ProofBoundApp: App {
         }
         .defaultSize(width: 1050, height: 760)
         .windowResizability(.contentMinSize)
+        #if GITHUB_UPDATES
+        Settings {
+            GitHubUpdateSettings(updater: updates.controller.updater)
+        }
+        #endif
     }
 }
 

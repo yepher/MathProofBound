@@ -27,6 +27,14 @@ private final class MathBridgeModel: ObservableObject {
         }
     }
 
+    /// Shows the same curve at a prime where it breaks.
+    func visit(_ prime: Int) {
+        aText = String(result.input.a)
+        bText = String(result.input.b)
+        primeText = String(prime)
+        compute()
+    }
+
     func select(_ next: MathBridgeStage) {
         stop()
         stage = next
@@ -309,7 +317,7 @@ struct MathBridgeView: View {
                 Text(model.stage.domain)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Palette.muted)
-                detailText
+                if let broken = model.result.broken { brokenText(broken.kind) } else { detailText }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
 
@@ -331,6 +339,9 @@ struct MathBridgeView: View {
             formula("\(result.points.count) affine + 1 at infinity = \(result.pointCount)")
             paragraph("For each x, match its right-hand side with the squares modulo \(result.input.prime). Each match is one affine point.")
             paragraph("Δ = \(result.input.discriminant). Its residue at \(result.input.prime) is nonzero, so this model has good reduction here.")
+            if let prime = result.input.brokenPrimes.first {
+                Button("See it break at \(prime)") { model.visit(prime) }
+            }
         case .frobenius:
             detailTitle("Turn the count into a polynomial")
             formula("aₚ = \(result.input.prime) + 1 − \(result.pointCount) = \(result.trace)")
@@ -350,11 +361,53 @@ struct MathBridgeView: View {
     }
 
     @ViewBuilder
+    private func brokenText(_ kind: CurveBreak) -> some View {
+        let result = model.result
+        let p = result.input.prime
+        switch model.stage {
+        case .curve:
+            detailTitle("The curve breaks at \(p)")
+            Label(kind.name, systemImage: "xmark.circle")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Palette.warning)
+            formula("\(result.points.count) affine + 1 at infinity = \(result.pointCount)")
+            paragraph(kind.explanation(at: p))
+            paragraph("The ring marks the spot. This happens because \(p) divides the discriminant, \(result.input.discriminant).")
+            sourceLink("Read about exceptional primes in the guide", BridgeReferences.exceptionalPrimes)
+                .font(.system(size: 13, weight: .medium))
+        case .frobenius:
+            detailTitle("The count still leaves a number")
+            formula("aₚ = \(p) + 1 − \(result.pointCount) = \(result.trace)")
+            formula("Factor: \(kind.factor)")
+            paragraph(kind == .cusp
+                ? "At a smooth prime this factor has degree 2, one for each Frobenius eigenvalue. At a cusp neither is left, so the factor is just 1."
+                : "At a smooth prime this factor has degree 2, one for each Frobenius eigenvalue. Here only one is left, \(result.trace == 1 ? "1" : "−1"). The dashed circle shows where a smooth prime’s pair would sit.")
+        case .symmetricSquare:
+            detailTitle(kind == .cusp ? "The app stops here" : "Square what’s left")
+            if kind == .cusp {
+                paragraph(MathBridgeResult.cuspNote)
+            } else {
+                formula("P₂(X) = \(result.squarePolynomial)")
+                paragraph("A smooth prime gives three weights. At a crossing only one is left. It is the square of \(result.trace == 1 ? "1" : "−1"), so it is 1 for both kinds of crossing.")
+            }
+        case .eulerFactor:
+            detailTitle(kind == .cusp ? "The app stops here" : "Build a local Euler factor")
+            if kind == .cusp {
+                paragraph(MathBridgeResult.cuspNote)
+            } else {
+                formula("D(T) = \(result.eulerDenominator)")
+                formula("T = p⁻ˢ,    Lₚ(s) = 1 / D(T)")
+                paragraph("This is the symmetric square’s factor. It has degree 1 here, and degree 3 at a smooth prime.")
+            }
+        }
+    }
+
+    @ViewBuilder
     private var visual: some View {
         let result = model.result
         switch model.stage {
         case .curve:
-            CurvePointPlot(prime: result.input.prime, points: result.points)
+            CurvePointPlot(prime: result.input.prime, points: result.points, ringed: result.broken?.point)
         case .frobenius:
             SpectrumPlot(roots: result.eigenvalues, radius: sqrt(Double(result.input.prime)))
         case .symmetricSquare:

@@ -15,6 +15,8 @@ struct SolutionCurve: Equatable, Sendable {
         let broken: Part?
         /// Where the colliding roots meet.
         let doublePoint: BridgePoint?
+        /// Which kind of crossing. Never a cusp, because all three roots can’t meet.
+        let kind: CurveBreak?
 
         var pointCount: Int { points.count + 1 }
         var trace: Int { prime + 1 - pointCount }
@@ -102,7 +104,14 @@ struct SolutionCurve: Equatable, Sendable {
         // At most one applies, because a, b, and c share no primes.
         let broken: Part? = a.isMultiple(of: p) ? .a : b.isMultiple(of: p) ? .b : c.isMultiple(of: p) ? .c : nil
         let meeting = broken.map { BridgePoint(x: $0 == .c ? a % p : 0, y: 0) }
-        return Reduction(prime: p, points: points, broken: broken, doublePoint: meeting)
+        let kind = broken.map { part in
+            switch part {
+            case .a: CurveBreak(double: 0, other: -(b % p), prime: p)
+            case .b: CurveBreak(double: 0, other: a % p, prime: p)
+            case .c: CurveBreak(double: a % p, other: 0, prime: p)
+            }
+        }
+        return Reduction(prime: p, points: points, broken: broken, doublePoint: meeting, kind: kind)
     }
 
     private func rightSide(_ x: Int, _ p: Int) -> Int {
@@ -184,7 +193,7 @@ struct SolutionCurve: Equatable, Sendable {
             "prime,N,p + 1 - N,status",
         ] + shownPrimes.map { prime in
             let row = reduction(at: prime)
-            return "\(prime),\(row.pointCount),\(row.trace),\(row.broken.map { "breaks (divides \($0.rawValue))" } ?? "smooth")"
+            return "\(prime),\(row.pointCount),\(row.trace),\(row.broken.map { "breaks (divides \($0.rawValue)), \(row.kind?.name.lowercased() ?? "")" } ?? "smooth")"
         }).joined(separator: "\n") + "\n"
     }
 }

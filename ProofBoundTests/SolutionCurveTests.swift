@@ -19,6 +19,7 @@ final class SolutionCurveTests: XCTestCase {
                         let roots = [0, a % p, (p - b % p) % p]
                         XCTAssertEqual(roots.count { $0 == point.x }, 2, "\(a), \(b), \(p)")
                         XCTAssertEqual(abs(reduction.trace), 1)
+                        XCTAssertEqual(reduction.kind?.value, reduction.trace)
                     } else {
                         XCTAssertTrue(reduction.pointCount.isMultiple(of: 4))
                         XCTAssertLessThan(reduction.trace * reduction.trace, 4 * p)
@@ -58,6 +59,6 @@ final class SolutionCurveTests: XCTestCase {
         let matched = try curve(1, 15).evidenceReport(wave: nil)
         XCTAssertTrue(matched.contains("level 15 wave at all 165 primes"))
         XCTAssertTrue(matched.contains("The app does not prove it."))
-        XCTAssertTrue(try curve(5, 27).evidenceReport(wave: nil).contains("\n3,3,1,breaks (divides b)\n"))
+        XCTAssertTrue(try curve(5, 27).evidenceReport(wave: nil).contains("\n3,3,1,breaks (divides b), split crossing\n"))
     }
 }
