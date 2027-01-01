@@ -40,7 +40,7 @@ final class LeanExportTests: XCTestCase {
         XCTAssertNoThrow(try export([2, 3, 5, 7, 11], 5_000))
     }
 
-    /// Runs only when the LEAN environment variable names a Lean executable. See the README.
+    /// Runs only when the LEAN environment variable names a Lean executable. See BUILD.md.
     func testLeanAcceptsExports() throws {
         for (primes, cutoff) in [([2], 9), ([2, 3], 1_000), ([2, 23], 2), ([2, 31], 32), ([2, 999_983], 50), ([3, 5], 50),
                                  ([3, 5, 7], 100), ([2, 3, 5], 1_000_000), ([2, 3, 5, 7], 4_375), ([2, 3, 7], 1_764),

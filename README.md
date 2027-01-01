@@ -2,7 +2,7 @@
 
 MathProofBound is a native macOS workbench for positive, coprime integer triples with `a + b = c` and `a ≤ b`. Choose which primes may divide the three numbers, then search up to a cutoff.
 
-Open `ProofBound.xcodeproj` and run the **ProofBound** scheme. The app starts with primes 2, 3, and 5 and searches to the published maximum of 128. Select any solution to inspect its factors and greatest common divisor. Use **Export → Evidence report** to save the completed run, its coverage, and any source citation.
+The app starts with primes 2, 3, and 5 and searches to the published maximum of 128. Select any solution to inspect its factors and greatest common divisor. Use **Export → Evidence report** to save the completed run, its coverage, and any source citation.
 
 The first time the app opens, a welcome screen offers the walkthrough, the challenges, or the main window. Choose **Help → Welcome** to see it again.
 
@@ -10,38 +10,19 @@ Choose **Explore → Walk me through it** in the main window, or use the Help me
 
 Click **Check my sum** under the search boxes to type a sum of your own. The app says whether it belongs in the search and names every rule it breaks. For example, `6 + 10 = 16` fails because 6 and 10 can both be divided by 2.
 
-Run the tests with Product → Test in Xcode, or from Terminal:
+## Updates
 
-```sh
-xcodebuild -project ProofBound.xcodeproj -scheme ProofBound test
-```
+In the version downloaded from GitHub, use **MathProofBound → Check for Updates…** for a manual check, or **Settings** to control background checks and automatic installation. The App Store handles updates for the Mac App Store version.
 
-The Xcode project is generated from `project.yml`. After adding or removing files, run `xcodegen generate`.
+## Building from source
 
-## macOS updates and GitHub releases
-
-The **ProofBoundGitHub** scheme builds a direct download with Sparkle. Use **MathProofBound → Check for Updates…** for a manual check or use **Settings** to control background checks and automatic installation. The **ProofBound** scheme is the Mac App Store build. The App Store handles its updates.
-
-The GitHub build reads the signed `appcast.xml` attached to the latest stable [GitHub release](https://github.com/yepher/MathProofBound/releases). For unauthenticated clients this feed becomes available when the repository is public and a release includes both assets.
-
-### Prepare a public GitHub release
-
-1. Raise `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, then run `xcodegen generate`. The build number must increase on every update.
-2. In Xcode, select **ProofBoundGitHub**, set the signing team, and archive the app. Export with a Developer ID Application certificate. Use Xcode's notarization flow, or submit an archive with `xcrun notarytool` and staple the approved ticket to `MathProofBound.app` with `xcrun stapler staple`. If you use an [Apple app-specific password](https://support.apple.com/en-us/102654), use it only for notarization and store it in a Keychain profile via `xcrun notarytool store-credentials MathProofBound`. [Apple notarization guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
-3. Download the [Sparkle release tools](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2). The private update-signing key is held in the macOS Keychain under the Sparkle account `MathProofBound`. Use the same key for subsequent releases. Only its public key is in the app.
-4. Package the exported, notarized app and generate the signed feed with the helper:
-
-   ```sh
-   scripts/prepare-github-update.sh /path/to/MathProofBound.app /path/to/Sparkle/bin build/github-release
-   ```
-
-5. Create a draft GitHub release tagged `v<MARKETING_VERSION>`, attach the generated ZIP and `appcast.xml`, then publish it as the latest stable release. Keep both assets together for every stable release. An older GitHub build can then check and install the update.
+See [BUILD.md](BUILD.md) to build the app, run the tests, or prepare a release.
 
 ## Challenges
 
 Choose **Challenges** in the main window for ten short puzzles. Each one asks for a prediction, runs the search or the curve comparison, then asks whether you can stop there and why. Best scores are saved on this Mac, and any challenge can be replayed.
 
-Counts, stopping verdicts, and best sums are computed by the same code as the rest of the app. To add a challenge, edit `Challenge.all` in `ProofBound/Challenge.swift` and add its expected answers to `ChallengeTests`.
+Counts, stopping verdicts, and best sums are computed by the same code as the rest of the app.
 
 ### Share a challenge
 
@@ -65,8 +46,6 @@ The search generates every integer using the allowed primes through the selected
 | 2, 3, 5, 7, 11 | 18,225 | 190 |
 
 The global verification badge requires a completed search through a known cutoff and agreement with the expected count and largest total. The app derives its own proven cutoff for two-prime sets, for 2 alone, and for any set without 2, as described below. Every other prime set gets a conditional cutoff, which never earns the verification badge. The GLn repo’s general effective abc result is a separate route.
-
-The macOS target includes an app icon and App Sandbox configuration with user-selected report-folder access. Set your signing team and confirm the bundle ID before distribution. App Store submission is pending.
 
 ## Derived cutoff for two primes
 
@@ -111,12 +90,6 @@ No errors means every proof was accepted. Every file proves that each listed sol
 | Any search that stops short | No claim |
 
 Checking gets slow as the list of allowed numbers grows, so the app exports files with at most 400. That rules out the full list for 2, 3, 5, 7, and 11, which needs 657. The files were tested with Lean 4.34.1.
-
-The test suite checks exports with Lean when you point it at a copy. Otherwise those tests are skipped:
-
-```sh
-TEST_RUNNER_LEAN=/path/to/lean xcodebuild -project ProofBound.xcodeproj -scheme ProofBound test
-```
 
 ## Compare and save searches
 
