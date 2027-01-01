@@ -2,6 +2,10 @@
 
 MathProofBound is a native macOS workbench for positive, coprime integer triples with `a + b = c` and `a ≤ b`. Choose which primes may divide the three numbers, then search up to a cutoff.
 
+**[Download the latest version](https://github.com/yepher/MathProofBound/releases/latest)** for macOS 14 or later. Under **Assets**, choose the file that starts with `MathProofBound` and ends in `.zip`, open it, and move the app to your Applications folder.
+
+![The main window after searching with primes 2, 3, and 5 up to 128. It lists the solutions with their quality scores, marks all 17 as verified, and shows the factors of 5 + 27 = 32.](docs/images/main-window.png)
+
 The app starts with primes 2, 3, and 5 and searches to the published maximum of 128. Select any solution to inspect its factors and greatest common divisor. Use **Export → Evidence report** to save the completed run, its coverage, and any source citation.
 
 The first time the app opens, a welcome screen offers the walkthrough, the challenges, or the main window. Choose **Help → Welcome** to see it again.
