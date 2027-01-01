@@ -1,10 +1,46 @@
 # MathProofBound
 
-MathProofBound is a native macOS workbench for positive, coprime integer triples with `a + b = c` and `a ≤ b`. Choose which primes may divide the three numbers, then search up to a cutoff.
+MathProofBound is a Mac app that finds every sum of a certain kind, then tells you **whether you can be sure none are missing**.
 
 **[Download the latest version](https://github.com/yepher/MathProofBound/releases/latest)** for macOS 14 or later. Under **Assets**, choose the file that starts with `MathProofBound` and ends in `.zip`, open it, and move the app to your Applications folder.
 
 ![The main window after searching with primes 2, 3, and 5 up to 128. It lists the solutions with their quality scores, marks all 17 as verified, and shows the factors of 5 + 27 = 32.](docs/images/main-window.png)
+
+## The idea
+
+Pick a few prime numbers, such as 2, 3, and 5. Now use only numbers you can build by multiplying them together: 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, and so on. The number 7 is out, and so is 14, because it needs a 7.
+
+**Which of these numbers add up to another one?**
+
+- `5 + 27 = 32` works: 27 is 3 × 3 × 3, and 32 is 2 × 2 × 2 × 2 × 2.
+- `3 + 4 = 7` doesn't, because 7 isn't allowed.
+- `2 + 4 = 6` doesn't count, because it is just `1 + 2 = 3` doubled. The numbers being added can't share a prime.
+
+You never run out of numbers to try, but you do run out of sums. With 2, 3, and 5 there are exactly **17**, and the largest is `3 + 125 = 128`.
+
+## The hard part: knowing when to stop
+
+Finding sums is easy. Suppose you check every total up to a million and find nothing new after 128. Maybe the next sum is just past a million. Searching further can't settle that. You need a mathematical reason to stop.
+
+That reason is a **bound**: a number that no sum can go beyond. Search up to the bound, and your list is complete. MathProofBound does the search and tells you how far to trust the result:
+
+| Result | What it means |
+|---|---|
+| **Complete** | A proof or published result says there is nothing larger to find. |
+| **Complete, if…** | The list is complete as long as a rule that nobody has proved turns out to be true. The app names the rule. |
+| **Not settled** | The search stopped too early to say. |
+
+## What you can do with it
+
+- **Find the sums** for your own choice of primes, and see why each one counts.
+- **See why the search can stop,** or what is missing if it can't.
+- **Spot the unusual sums.** `3 + 125 = 128` uses only the primes 2, 3, and 5, which multiply to 30, yet its total is 128. Totals that beat that product are rare. How rare is the subject of a famous problem, the *abc conjecture*.
+- **Turn a sum into a curve.** Each sum gives an equation whose graph is a curve, and the odd primes in the sum are exactly the odd primes where that curve breaks. Curves like these were key to proving Fermat's Last Theorem.
+- **Check the result elsewhere.** Save it as a file for Lean, a separate program that checks proofs.
+
+You don't need advanced math to start. The sections below go into more detail.
+
+## Getting started
 
 The app starts with primes 2, 3, and 5 and searches to the published maximum of 128. Select any solution to inspect its factors and greatest common divisor. Use **Export → Evidence report** to save the completed run, its coverage, and any source citation.
 
@@ -14,31 +50,9 @@ Choose **Explore → Walk me through it** in the main window, or use the Help me
 
 Click **Check my sum** under the search boxes to type a sum of your own. The app says whether it belongs in the search and names every rule it breaks. For example, `6 + 10 = 16` fails because 6 and 10 can both be divided by 2.
 
-## Updates
-
-In the version downloaded from GitHub, use **MathProofBound → Check for Updates…** for a manual check, or **Settings** to control background checks and automatic installation. The App Store handles updates for the Mac App Store version.
-
-## Building from source
-
-See [BUILD.md](BUILD.md) to build the app, run the tests, or prepare a release.
-
-## Challenges
-
-Choose **Challenges** in the main window for ten short puzzles. Each one asks for a prediction, runs the search or the curve comparison, then asks whether you can stop there and why. Best scores are saved on this Mac, and any challenge can be replayed.
-
-Counts, stopping verdicts, and best sums are computed by the same code as the rest of the app.
-
-### Share a challenge
-
-1. In Challenges, click **New**. Choose the primes and the largest total, write an introduction, and add a question of your own if you like.
-2. Click **Share…** to save a `.mathchallenge` file, then send it to students. They double-click it or use **Open file…**.
-3. After finishing, students click **Hand in answers**, add their name and reasoning, and save a text file to send back.
-
-The file holds only what the author wrote. The app computes the sum count and the stopping verdict on each student’s Mac, so those answers can’t be wrong in the file. It can’t check the author’s own question.
-
-Neither file is protected. A student could open a challenge in a text editor and read the answer to the author’s question, or edit their answers before sending them. Treat the results as classwork, not a secure test.
-
 ## How verification works
+
+In precise terms, the app finds positive, coprime integer triples with `a + b = c` and `a ≤ b`, where only the allowed primes divide the three numbers.
 
 The search generates every integer using the allowed primes through the selected cutoff, enumerates candidate pairs, and checks the sum and coprimality. The published cutoffs in the table can be cross-checked against [von Känel and Matschke’s S-unit results](https://bmatschke.github.io/solving-classical-diophantine-equations/#data-for-s-unit-equations).
 
@@ -129,3 +143,27 @@ Choose **See the match** in Math Bridge, or **Open Curve and Wave Match** in the
 Six pairs are included, at levels 11, 14, 15, 27, 32, and 36. Each of these levels has one weight-two newform, and it has a short product formula. Primes dividing either level are left out. Pick a wave from a different level to see the match fail. Wrong pairs among levels 27, 32, and 36 still agree fairly often, mostly because both values are 0 at many primes.
 
 The app checks the listed primes only. The match at larger primes relies on the published modularity theorem, which the app does not prove. **Export report** saves every value and states this scope.
+
+## Challenges
+
+Choose **Challenges** in the main window for ten short puzzles. Each one asks for a prediction, runs the search or the curve comparison, then asks whether you can stop there and why. Best scores are saved on this Mac, and any challenge can be replayed.
+
+Counts, stopping verdicts, and best sums are computed by the same code as the rest of the app.
+
+### Share a challenge
+
+1. In Challenges, click **New**. Choose the primes and the largest total, write an introduction, and add a question of your own if you like.
+2. Click **Share…** to save a `.mathchallenge` file, then send it to students. They double-click it or use **Open file…**.
+3. After finishing, students click **Hand in answers**, add their name and reasoning, and save a text file to send back.
+
+The file holds only what the author wrote. The app computes the sum count and the stopping verdict on each student’s Mac, so those answers can’t be wrong in the file. It can’t check the author’s own question.
+
+Neither file is protected. A student could open a challenge in a text editor and read the answer to the author’s question, or edit their answers before sending them. Treat the results as classwork, not a secure test.
+
+## Updates
+
+In the version downloaded from GitHub, use **MathProofBound → Check for Updates…** for a manual check, or **Settings** to control background checks and automatic installation. The App Store handles updates for the Mac App Store version.
+
+## Building from source
+
+See [BUILD.md](BUILD.md) to build the app, run the tests, or prepare a release.
